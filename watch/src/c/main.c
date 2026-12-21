@@ -90,7 +90,7 @@ static uint8_t s_agent_bots[MAX_AGENTS];
 static int s_bot;
 static char s_agent_ids[MAX_AGENTS][ID_LEN];
 static int s_agent_count, s_agent_index;
-// Light while waiting (see docs-LUCE.md).
+// Light while waiting (see docs/backlight.md).
 static int s_light_secs = 60;
 static bool s_light_held;
 

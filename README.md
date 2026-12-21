@@ -26,7 +26,7 @@ Nothing blinks in or out: every shape, word and number travels to its next place
 
 You need a Pebble Time 2, an OpenBot account and your own OpenBot server, switched on.
 
-1. Open [`dist/Wink-5.5.1.pbw`](dist/Wink-5.5.1.pbw) on your phone with the Pebble app.
+1. Open [`dist/Wink-5.5.2.pbw`](dist/Wink-5.5.2.pbw) on your phone with the Pebble app.
 2. Open Wink's settings and sign in with your OpenBot email and the code you receive.
 3. Press SELECT and talk.
 
@@ -63,7 +63,7 @@ White ground, flat pastels, hard black. Geometric Bots with eyes, slanted plates
 
 - [`design/brief.md`](design/brief.md): what was asked, in the owner's words
 - [`design/system.md`](design/system.md): colours, shapes, type, layout and motion, with numbers
-- [`design/history`](design/history): the four versions before this one
+- [`design/history`](design/history): notes of the four versions before this one
 
 ## <img src="design/readme/titles/repo.svg" alt="What is where" height="44">
 
@@ -84,4 +84,4 @@ People start from [CONTRIBUTING.md](CONTRIBUTING.md), AI agents from [AGENTS.md]
 
 ## <img src="design/readme/titles/licence.svg" alt="Licence" height="44">
 
-[PolyForm Noncommercial 1.0.0](LICENSE). Use it, study it, change it and share it for any **noncommercial** purpose. Commercial use is not allowed.
+[PolyForm Noncommercial 1.0.0](LICENSE). Use it, study it, change it and share it for any **noncommercial** purpose. Commercial use is not allowed. Wink's package also contains open source libraries, each with its own licence: see [THIRD_PARTY.txt](THIRD_PARTY.txt).

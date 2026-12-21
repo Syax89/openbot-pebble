@@ -29,4 +29,24 @@ var domains = require("../watch/package.json").pebble.usesPermissions[0].paramet
 check(["api", "signal", "signal1", "signal-us"].every(function (h) {
   return domains.some(function (d) { return ("." + h + ".openbot.run").slice(-d.length - 1) === "." + d; });
 }), "the package may reach every OpenBot relay");
+/* The code that ships must start where nothing but the language is there, like JavaScriptCore on iOS, and make keys. */
+(function () {
+  var vm = require("vm"), on = {}, sent = [], opened = "", saved = {};
+  var bare = vm.createContext({
+    setTimeout: function (f) { return 0; }, clearTimeout: function () {}, setInterval: function () { return 0; }, clearInterval: function () {},
+    console: { log: function () {} }, navigator: { language: "de_DE" },
+    localStorage: { getItem: function (k) { return k in saved ? saved[k] : null; }, setItem: function (k, v) { saved[k] = String(v); }, removeItem: function (k) { delete saved[k]; } },
+    XMLHttpRequest: function () { this.open = this.setRequestHeader = this.abort = function () {}; this.send = function (b) { sent.push(b); }; },
+    Pebble: { addEventListener: function (n, f) { on[n] = f; }, sendAppMessage: function () {}, openURL: function (u) { opened = u; } }
+  });
+  var error = "", bundle = fs.readFileSync(path.join(root, "watch/src/pkjs/index.js"), "utf8");
+  try {
+    vm.runInContext(bundle, bare);
+    on.ready({});
+    on.showConfiguration({});
+    on.configmessage({ data: { action: "start", email: "a@b.c", seed: Array(97).join("5") }, respond: function () {} });
+  } catch (e) { error = String(e); }
+  check(bundle.indexOf(fs.readFileSync(path.join(root, "THIRD_PARTY.txt"), "utf8").trim()) > 0, "the bundle carries the libraries' notices");
+  check(!error && opened.indexOf("Anmelden") > 0 && sent.length === 1, "the bundle starts in a bare context, in the phone's language" + (error && ": " + error));
+})();
 if (failures) process.exit(1);

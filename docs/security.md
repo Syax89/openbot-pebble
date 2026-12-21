@@ -30,10 +30,10 @@ As with OpenBot's apps, trust in the server's identity comes from the account se
 
 | Use | Algorithm | Library |
 |---|---|---|
-| Requests | ECDH P-256, HKDF-SHA256, AES-256-GCM | elliptic, @stablelib |
-| Proofs | ECDSA P-256, deterministic nonce | elliptic |
+| Requests | ECDH P-256, HKDF-SHA256, AES-256-GCM | @noble/curves, @stablelib |
+| Proofs | ECDSA P-256, deterministic nonce | @noble/curves |
 | Answers | AES-256-GCM, a new key for each request | @stablelib |
-| Server key channel | X25519, Ed25519, ChaCha20-Poly1305 | @stablelib |
+| Server key channel | X25519, Ed25519, ChaCha20-Poly1305 | @noble/curves (Ed25519), @stablelib |
 
 PebbleKit JS on iOS has no secure random generator. The seed comes from the settings page, which has one. It is mixed with HMAC-SHA256 at every use, and the new state is saved before any byte is used.
 

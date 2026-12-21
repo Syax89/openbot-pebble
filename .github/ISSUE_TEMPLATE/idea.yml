@@ -1,0 +1,8 @@
+name: Idea
+description: Something Wink could do, or do better
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do from your wrist?
+    validations: { required: true }

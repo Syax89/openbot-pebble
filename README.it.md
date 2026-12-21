@@ -21,7 +21,7 @@ Niente appare o sparisce di colpo: ogni forma, parola e numero si sposta verso i
 
 Servono un Pebble Time 2, un account OpenBot e il tuo server OpenBot acceso.
 
-1. Apri [`dist/Wink-5.5.1.pbw`](dist/Wink-5.5.1.pbw) sul telefono con l'app Pebble.
+1. Apri [`dist/Wink-5.5.2.pbw`](dist/Wink-5.5.2.pbw) sul telefono con l'app Pebble.
 2. Nelle impostazioni di Wink entra con la tua email di OpenBot e il codice che ricevi.
 3. Premi SELECT e parla.
 
@@ -37,4 +37,4 @@ Fondo bianco, pastelli piatti, nero netto. Le richieste da cui è nato sono in [
 
 ## <img src="design/readme/titles/it-licence.svg" alt="Licenza" height="44">
 
-[PolyForm Noncommercial 1.0.0](LICENSE): puoi usarla, studiarla, modificarla e condividerla per qualsiasi scopo **non commerciale**. L'uso commerciale non è permesso.
+[PolyForm Noncommercial 1.0.0](LICENSE): puoi usarla, studiarla, modificarla e condividerla per qualsiasi scopo **non commerciale**. L'uso commerciale non è permesso. Il pacchetto contiene anche librerie open source, ognuna con la sua licenza: vedi [THIRD_PARTY.txt](THIRD_PARTY.txt).

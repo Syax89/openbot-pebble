@@ -13,7 +13,7 @@
  */
 var C = require("./crypto");
 var x25519 = require("@stablelib/x25519");
-var ed25519 = require("@stablelib/ed25519");
+var ed25519 = require("@noble/curves/ed25519").ed25519;
 var ChaCha = require("@stablelib/chacha20poly1305").ChaCha20Poly1305;
 
 var TIMEOUT_MS = 25000;
@@ -130,7 +130,7 @@ function fetchHostKey(options, cb) {
       if (!confirmed) {
         if (frame.clientNonce !== clientNonce) return finish("host_identity");
         if (frame.type === "auth-ready" && !hostNonce) {
-          if (!ed25519.verify(fromPem(options.host.publicKey), transcript(frame.hostNonce), C.unb64url(frame.signature))) {
+          if (!ed25519.verify(C.unb64url(frame.signature), transcript(frame.hostNonce), fromPem(options.host.publicKey), { zip215: false })) {
             return finish("host_identity");
           }
           hostNonce = frame.hostNonce;
@@ -178,7 +178,7 @@ function fetchHostKey(options, cb) {
         step = "identity";
         return rpc({
           version: 2, type: "auth-init", ticket: options.ticket, clientPublicKey: options.identity.publicKeyPem,
-          clientNonce: clientNonce, signature: C.b64url(ed25519.sign(options.identity.secretKey, transcript("")))
+          clientNonce: clientNonce, signature: C.b64url(ed25519.sign(transcript(""), options.identity.secretKey))
         });
       }
       var record = rx.open(data), header = record[0];
@@ -199,8 +199,8 @@ function fetchHostKey(options, cb) {
 }
 
 function newIdentity(store) {
-  var pair = ed25519.generateKeyPairFromSeed(C.randomBytes(store, 32));
-  return { secretKey: pair.secretKey, publicKeyPem: toPem(pair.publicKey) };
+  var secret = C.randomBytes(store, 32);
+  return { secretKey: secret, publicKeyPem: toPem(ed25519.getPublicKey(secret)) };
 }
 
 module.exports = { fetchHostKey: fetchHostKey, newIdentity: newIdentity };
