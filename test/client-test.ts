@@ -90,6 +90,11 @@ mock.state.ended = true;
 const fresh = OB.createClient(store, () => new XHR());
 r = await call((cb) => fresh.refresh(cb));
 check(r.err?.code === "session_ended", "sessione revocata: l'app chiede di rientrare");
+check(!client.creds() && !data.has("openbot.creds"), "sessione finita: token e chiave privata tolti dal telefono");
+r = await call((cb) => client.verifyCode("challenge-test", "123456", cb));
+const expired = JSON.parse(data.get("openbot.creds")!);
+data.set("openbot.creds", JSON.stringify({ ...expired, expiresAt: Date.now() - 2 * 864e5 }));
+check(!client.creds() && !data.has("openbot.creds"), "sessione scaduta: tolta anche senza rete");
 client.clear();
 check(!client.creds(), "Esci cancella token e chiave dal telefono");
 

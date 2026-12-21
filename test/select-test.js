@@ -12,7 +12,7 @@ Module._load = function (name, ...rest) {
     refresh: (cb) => { refreshes++; setTimeout(() => (failWith ? cb(failWith) : cb(null, { state: "ready", agents: bots.map((b) => ({ ...b })) })), 30); },
     send: (id, text, mid, cb) => { sends.push(id); setTimeout(cb, 10); },
   }) };
-  if (name === "./crypto") return { uuid4: () => "u", addEntropy() {} };
+  if (name === "./crypto") return Object.assign({}, real.call(this, name, ...rest), { uuid4: () => "u", addEntropy() {} });
   return real.call(this, name, ...rest);
 };
 require(path.join(__dirname, "../phone/src/index.js"));
@@ -36,5 +36,8 @@ const ok = (n) => console.log("  ok   " + n);
   assert.deepEqual(sent, []); ok("a Bot at work does not take over Home");
   reset(); watch({ CMD: 3, TEXT: "zzz" }); await wait(50);
   assert.equal(sent[0].STATE, 4); assert.ok(!("ID" in sent[0])); ok("a Bot that is gone is reported");
+  assert.ok(!JSON.stringify(store).includes("nuova") && !JSON.stringify(store).includes("vecchia")); ok("no answer is stored on the phone, only fingerprints");
+  store["openbot.seenReplies"] = JSON.stringify({ a: "1\nvecchia a" }); on.ready(); await wait(120);
+  assert.ok(!store["openbot.seenReplies"].includes("vecchia")); ok("answers kept by older versions are removed");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
