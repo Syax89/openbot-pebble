@@ -6,6 +6,7 @@
  * once to create the watch session and is never stored.
  */
 var C = require("./crypto");
+var HK = require("./host-key");
 
 /* Build-time constants (see build.sh). */
 var AUTH_URL = __AUTH_URL__;
@@ -22,10 +23,16 @@ function fail(code, status) {
   return { code: code, status: status || 0 };
 }
 
-function createClient(store, xhrFactory, language) {
+/* socketFactory(url) opens a WebSocket; without it the server key must be typed by hand. */
+function createClient(store, xhrFactory, language, socketFactory) {
   var tickets = {};
 
-  function hostKey() {
+  /* Key of one server: the one it gave us at sign-in, else the one typed in the settings. */
+  function hostKey(hostId) {
+    var creds = loadCreds(), i;
+    for (i = 0; creds && i < creds.hosts.length; i++) {
+      if (creds.hosts[i].watchKey && (!hostId || creds.hosts[i].id === hostId)) return creds.hosts[i].watchKey;
+    }
     return store.getItem(HOST_KEY) || BUILT_IN_KEY || "";
   }
 
@@ -33,11 +40,13 @@ function createClient(store, xhrFactory, language) {
   function setHostKey(text) {
     var m = /(^|[^A-Za-z0-9_-])(B[A-Za-z0-9_-]{86})(?![A-Za-z0-9_-])/.exec(String(text));
     if (!m || !C.validPublicKey(m[2])) return false;
-    if (m[2] !== hostKey()) {
-      store.setItem(HOST_KEY, m[2]);
-      /* Another server: look again for the one that opens our requests. */
-      var creds = loadCreds();
-      if (creds && creds.hosts.length > 1) { creds.hostId = null; saveCreds(creds); }
+    store.setItem(HOST_KEY, m[2]);
+    /* A key typed by hand wins over the ones we got; look again for the server that opens our requests. */
+    var creds = loadCreds();
+    if (creds) {
+      for (var i = 0; i < creds.hosts.length; i++) delete creds.hosts[i].watchKey;
+      if (creds.hosts.length > 1) creds.hostId = null;
+      saveCreds(creds);
     }
     return true;
   }
@@ -86,6 +95,7 @@ function createClient(store, xhrFactory, language) {
 
   function clear() {
     store.removeItem(CREDS_KEY);
+    store.removeItem(HOST_KEY);  /* the next account may use another server */
     tickets = {};
   }
 
@@ -130,7 +140,7 @@ function createClient(store, xhrFactory, language) {
         var hosts = [];
         for (var i = 0; i < list.hosts.length; i++) {
           var h = list.hosts[i];
-          if (h && typeof h.hostId === "string") hosts.push({ id: h.hostId, name: String(h.name || "") });
+          if (h && typeof h.hostId === "string") hosts.push({ id: h.hostId, name: String(h.name || ""), publicKey: typeof h.devicePublicKey === "string" ? h.devicePublicKey : "" });
         }
         if (!hosts.length) return abandon(fail("no_server"));
         http("POST", AUTH_URL + "/v2/remote/watch/sessions", account, { publicKey: pair.publicKey }, function (err3, status3, grant) {
@@ -147,9 +157,57 @@ function createClient(store, xhrFactory, language) {
             hosts: hosts,
             hostId: hosts.length === 1 ? hosts[0].id : null
           });
+          collectKeys(account, hosts, cb);
           account = null;
-          cb(null);
         });
+      });
+    });
+  }
+
+  /*
+   * Ask every server for its watch key, all at once. The sign-in is already good: a server that does
+   * not answer only means that its key has to be typed (cb gets the reason when no server answered).
+   */
+  function collectKeys(account, hosts, cb) {
+    var left = hosts.length, got = false, reason = null;
+    function one(host) {
+      askKey(account, host, function (code, key) {
+        if (key) {
+          got = true;
+          var creds = loadCreds();
+          for (var i = 0; creds && i < creds.hosts.length; i++) if (creds.hosts[i].id === host.id) creds.hosts[i].watchKey = key;
+          if (creds) saveCreds(creds);
+        } else if (code) reason = code;
+        if (--left === 0) cb(null, got ? null : reason || "no_key");
+      });
+    }
+    hosts.forEach(one);
+  }
+
+  function askKey(account, host, cb) {
+    if (!socketFactory || !host.publicKey) return cb("no_socket");
+    var identity;
+    try { identity = HK.newIdentity(store); } catch (e) { return cb("no_entropy"); }
+    http("POST", AUTH_URL + "/v2/remote/sessions/", account, { hostId: host.id, clientPublicKey: identity.publicKeyPem }, function (err, status, json) {
+      if (err) return cb(err.code);
+      if ((status !== 201 && status !== 200) || !json || typeof json.sessionId !== "string") return cb(apiError(status, json).code);
+      var session = AUTH_URL + "/v2/remote/sessions/" + encodeURIComponent(json.sessionId);
+      function end(code, key) {
+        http("POST", session + "/end", account, null, function () {});
+        cb(code, key);
+      }
+      function connect(t) {
+        var ok = t && typeof t.ticket === "string" && relayUrl(t.signalUrl) && /\/v1\/signal$/.test(t.signalUrl) && /^wss?:/.test(t.signalUrl);
+        if (!ok) return end("invalid");
+        HK.fetchHostKey({
+          store: store, socket: socketFactory, host: host, identity: identity,
+          sessionId: json.sessionId, ticket: t.ticket, signalUrl: t.signalUrl
+        }, end);
+      }
+      if (json.sessionTicket) return connect(json.sessionTicket);
+      http("POST", session + "/ticket", account, { clientPublicKey: identity.publicKeyPem }, function (err2, status2, ticket) {
+        if (err2 || status2 !== 200) return end(err2 ? err2.code : apiError(status2, ticket).code);
+        connect(ticket);
       });
     });
   }
@@ -210,7 +268,7 @@ function createClient(store, xhrFactory, language) {
         responseKey = C.b64url(C.randomBytes(store, 32));
         ts = Date.now();
         var plaintext = { id: id, ts: ts, responseKey: responseKey, command: JSON.stringify(command) };
-        sealed = C.seal(store, hostKey(), "openbot-watch-request-v1", hostId + "\n" + ticket.jti, JSON.stringify(plaintext));
+        sealed = C.seal(store, hostKey(hostId), "openbot-watch-request-v1", hostId + "\n" + ticket.jti, JSON.stringify(plaintext));
         var digest = C.b64url(C.sha256(C.utf8(sealed)));
         proof = C.sign(creds.privateKey, JSON.stringify(["openbot-watch-request-v1", hostId, ticket.jti, digest, ts]));
       } catch (e) {

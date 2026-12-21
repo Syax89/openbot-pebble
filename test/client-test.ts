@@ -53,6 +53,7 @@ check(!r.err && !!client.creds(), "codice giusto: sessione orologio creata");
 check(![...data.values()].join("|").includes("account-token-test"), "il token dell'account NON viene salvato");
 check(!mock.state.loggedOut, "la sessione madre resta attiva dopo il successo");
 
+check(client.creds().hosts.length > 0, "accesso riuscito anche se il server non dà la chiave");
 r = await call((cb) => client.refresh(cb));
 check(r.err?.code === "no_key", "senza chiave del server non invia nulla");
 check(client.setHostKey('{"publicKey":"' + mock.publicKey + '","privateKey":"x"}') && client.hostKey() === mock.publicKey, "chiave riconosciuta anche incollando tutto il file");
@@ -95,6 +96,7 @@ check(!client.creds(), "Esci cancella token e chiave dal telefono");
 /* 300 sealed requests: no repeated ephemeral key or IV. */
 mock.state.ended = false;
 data.set("openbot.rng", "ab".repeat(32));
+client.setHostKey(mock.publicKey);
 r = await call((cb) => client.verifyCode("challenge-test", "123456", cb));
 const seen = new Set<string>();
 const realFetch = globalThis.fetch;

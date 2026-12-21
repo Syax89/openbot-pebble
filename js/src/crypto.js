@@ -179,7 +179,14 @@ function validPublicKey(text) {
   }
 }
 
+/* HKDF-SHA256 without salt. */
+function hkdf(secret, info, length) {
+  return new HKDF(SHA256, secret, undefined, info).expand(length);
+}
+
 module.exports = {
+  concat: concat,
+  hkdf: hkdf,
   validPublicKey: validPublicKey,
   utf8: utf8,
   fromUtf8: fromUtf8,

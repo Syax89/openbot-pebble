@@ -22,7 +22,8 @@ var IT = /^it/i.test(typeof navigator !== "undefined" && navigator.language || "
 function t(it, en) { return IT ? it : en; }
 
 var store = localStorage;
-var client = OB.createClient(store, function () { return new XMLHttpRequest(); }, IT ? "it" : "en");
+var client = OB.createClient(store, function () { return new XMLHttpRequest(); }, IT ? "it" : "en",
+  typeof WebSocket === "function" || typeof WebSocket === "object" ? function (url) { return new WebSocket(url); } : null);
 
 var SETTINGS_KEY = "openbot.settings";
 var LIGHT_CHOICES = [0, 20, 60, 180];
@@ -147,8 +148,8 @@ function show(state, status, text) {
 
 var LOGIN_HELP = t("Apri le impostazioni di Wink nell'app Pebble, accedi e premi Ricontrolla.",
   "Open Wink's settings in the Pebble app, sign in, then press Check again.");
-var KEY_HELP = t("Manca la chiave del server. Scrivila nelle impostazioni di Wink, poi premi Ricontrolla.",
-  "Server key missing. Add it in Wink's settings, then press Check again.");
+var KEY_HELP = t("Manca la chiave del server. Apri le impostazioni di Wink, poi premi Ricontrolla.",
+  "Server key missing. Open Wink's settings, then press Check again.");
 var ERRORS = {
   signed_out: LOGIN_HELP,
   session_ended: LOGIN_HELP,
@@ -468,6 +469,15 @@ var LOGIN_ERRORS = {
   company_sign_in_required: t("Questa email entra con l'accesso aziendale, che qui non è supportato.", "This email uses company sign-in, which isn't supported here."),
   rate_limited: t("Troppi tentativi. Aspetta qualche minuto.", "Too many attempts. Wait a few minutes.")
 };
+/* Signed in, but no server gave us its key. */
+var KEY_REASONS = {
+  host_offline: t("Accesso fatto, ma il tuo server OpenBot è spento. Accendilo, poi esci e rientra.", "Signed in, but your OpenBot server is off. Turn it on, then sign out and in again."),
+  timeout: t("Accesso fatto, ma il server non ha risposto in tempo. Esci e rientra per riprovare.", "Signed in, but the server took too long. Sign out and in again to retry."),
+  network: t("Accesso fatto, ma il collegamento è caduto. Esci e rientra per riprovare.", "Signed in, but the connection dropped. Sign out and in again to retry."),
+  relay_unavailable: t("Accesso fatto, ma questo server non accetta il collegamento automatico. Aggiorna OpenBot o scrivi la chiave a mano.", "Signed in, but this server doesn't accept the automatic connection. Update OpenBot or type the key."),
+  server_too_old: t("Accesso fatto, ma la tua versione di OpenBot non supporta gli orologi. Aggiornala.", "Signed in, but your OpenBot version doesn't support watches. Update it."),
+  host_identity: t("Accesso fatto, ma non sono riuscito a verificare l'identità del server: mi sono fermato.", "Signed in, but the server's identity could not be verified, so I stopped.")
+};
 var BAD_KEY = t("Questa non è una chiave valida. Copiala tutta: inizia con B ed è lunga 87 caratteri.",
   "That isn't a valid key. Copy all of it: it starts with B and is 87 characters long.");
 
@@ -501,11 +511,11 @@ function configAction(m, done) {
     });
   }
   if (m.action === "verify" && typeof m.code === "string" && login.challengeId) {
-    return client.verifyCode(login.challengeId, m.code.replace(/\s+/g, ""), function (err) {
+    return client.verifyCode(login.challengeId, m.code.replace(/\s+/g, ""), function (err, noKey) {
       if (err) notice = loginError(err);
       else {
         store.setItem(LOGIN_KEY, JSON.stringify({ email: login.email }));
-        notice = "";
+        notice = noKey ? KEY_REASONS[noKey] || t("Accesso fatto, ma la chiave del server non è arrivata (", "Signed in, but the server key didn't arrive (") + noKey + ")." : "";
         hello();
       }
       done();
