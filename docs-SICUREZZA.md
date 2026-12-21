@@ -25,7 +25,7 @@ in github.com/openbot-hub/openbot). Qui è riscritto in JavaScript (non copiato)
 - Richieste: ECDH P-256 con la chiave pubblica del server + HKDF-SHA256 + AES-256-GCM; firme ECDSA
   P-256 (nonce deterministico, RFC 6979). Risposte: AES-256-GCM con chiave nuova a ogni richiesta.
 - Il testo detto passa cifrato da capo a capo fino al tuo server. Signal vede solo i metadati.
-- La chiave pubblica del server è scritta nell'app al momento della costruzione (è pubblica).
+- La chiave pubblica del server si scrive nelle impostazioni (dalla 5.3.0) e resta sul telefono. Si controlla che sia un punto valido della curva. Se viene incollato tutto il file, la pagina estrae solo la chiave pubblica.
 - Numeri casuali: JavaScriptCore (iOS) non ha un generatore sicuro. Il seme (48 byte) arriva dalla
   pagina delle impostazioni (WKWebView, generatore del sistema) e viene rimescolato con HMAC-SHA256
   a ogni uso; il nuovo stato è salvato prima di usare i byte.

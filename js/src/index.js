@@ -16,8 +16,13 @@ var SEEN_KEY = "openbot.seenReplies";
 var TEXT_BYTES_LIMIT = 1600;
 var AGENT_LIST_LIMIT = 20;
 
+/* Italian phone, Italian app; English for everyone else. STATUS words stay Italian on the wire: they are
+   codes that main.c knows and translates (status_text). */
+var IT = /^it/i.test(typeof navigator !== "undefined" && navigator.language || "");
+function t(it, en) { return IT ? it : en; }
+
 var store = localStorage;
-var client = OB.createClient(store, function () { return new XMLHttpRequest(); });
+var client = OB.createClient(store, function () { return new XMLHttpRequest(); }, IT ? "it" : "en");
 
 var SETTINGS_KEY = "openbot.settings";
 var LIGHT_CHOICES = [0, 20, 60, 180];
@@ -35,7 +40,7 @@ function loadSettings() {
 
 function sendSettings() {
   var s = loadSettings();
-  toWatch({ LIGHT: s.light });
+  toWatch({ LIGHT: s.light, LANG: IT ? 1 : 0 });
 }
 
 var agents = [];
@@ -119,7 +124,7 @@ function watchText(text) {
   var bytes = 0, i = 0;
   for (; i < s.length; i++) {
     bytes += s.charCodeAt(i) < 0x80 ? 1 : 2;
-    if (bytes > TEXT_BYTES_LIMIT) return s.substr(0, i) + "...\n(continua su OpenBot)";
+    if (bytes > TEXT_BYTES_LIMIT) return s.substr(0, i) + "...\n" + t("(continua su OpenBot)", "(more in OpenBot)");
   }
   return s;
 }
@@ -134,40 +139,58 @@ function botOf(a) {
 }
 
 function show(state, status, text) {
-  var msg = { STATE: state, STATUS: status, AGENT: watchText(agent ? agent.name : "OpenBot").substr(0, 28), BOT: botOf(agent) };
+  var msg = { STATE: state, STATUS: status, AGENT: watchText(agent ? agent.name : "Wink").substr(0, 28), BOT: botOf(agent) };
   if (agent) msg.ID = agent.id;
   if (text !== undefined) msg.TEXT = text;
   toWatch(msg);
 }
 
-var LOGIN_HELP = "Apri le impostazioni di OpenBot nell'app Pebble, accedi e premi Ricontrolla.";
+var LOGIN_HELP = t("Apri le impostazioni di Wink nell'app Pebble, accedi e premi Ricontrolla.",
+  "Open Wink's settings in the Pebble app, sign in, then press Check again.");
+var KEY_HELP = t("Manca la chiave del server. Scrivila nelle impostazioni di Wink, poi premi Ricontrolla.",
+  "Server key missing. Add it in Wink's settings, then press Check again.");
 var ERRORS = {
   signed_out: LOGIN_HELP,
   session_ended: LOGIN_HELP,
-  network: "Niente internet.",
-  host_offline: "Server non risponde.",
-  waking: "Server in avvio.",
-  timeout: "OpenBot non risponde.",
-  rate_limited: "Troppe richieste. Attendi.",
-  clock: "L'ora dell'orologio o del telefono non è giusta.",
-  forbidden: "Accesso non consentito.",
-  no_server: "Server non trovato.",
+  no_key: KEY_HELP,
+  network: t("Niente internet.", "No internet."),
+  host_offline: t("Server non risponde.", "Server not responding."),
+  waking: t("Server in avvio.", "Server starting up."),
+  timeout: t("OpenBot non risponde.", "OpenBot not responding."),
+  rate_limited: t("Troppe richieste. Attendi.", "Too many requests. Wait a bit."),
+  clock: t("L'ora dell'orologio o del telefono non è giusta.", "The time on your phone is wrong."),
+  forbidden: t("Accesso non consentito.", "Access denied."),
+  no_server: t("Server non trovato.", "Server not found."),
   no_entropy: LOGIN_HELP,
-  invalid: "Risposta non valida."
+  /* The server answers 400 when it cannot open a request: nearly always the wrong key. */
+  relay: t("Il server non accetta la richiesta. Controlla la chiave del server.", "The server refused the request. Check the server key."),
+  invalid: t("Risposta non valida.", "Invalid reply.")
 };
+var NO_BOTS = t("Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.",
+  "No Bots found.\nCreate one in OpenBot, then press Check again.");
+var BOT_GONE = t("Quel Bot non c'è più.\nScegline un altro dalla lista.", "That Bot is gone.\nPick another one from the list.");
+var NO_TEXT = t("(Risposta senza testo: guardala su OpenBot.)", "(Answer without text: see it in OpenBot.)");
+var NOT_SENT = t("Non inviato.\n", "Not sent.\n");
 
 function errorText(err) {
-  if (err.code === "command") return err.message || "OpenBot ha rifiutato il messaggio.";
-  return ERRORS[err.code] || "OpenBot ha risposto con un errore (" + (err.status || err.code) + ").";
+  if (err.code === "command") return err.message || t("OpenBot ha rifiutato il messaggio.", "OpenBot refused the message.");
+  return ERRORS[err.code] || t("OpenBot ha risposto con un errore (", "OpenBot replied with an error (") + (err.status || err.code) + ").";
+}
+
+/* Signed in and with a server key? If not, say what is missing. */
+function ready() {
+  if (!client.creds()) { showError({ code: "signed_out" }); return false; }
+  if (!client.hostKey()) { showError({ code: "no_key" }); return false; }
+  return true;
 }
 
 function showError(err) {
-  if (err.code === "signed_out" || err.code === "session_ended" || err.code === "no_entropy") {
+  if (err.code === "signed_out" || err.code === "session_ended" || err.code === "no_entropy" || err.code === "no_key") {
     return show(STATE.SETUP, "Serve l'accesso", errorText(err));
   }
-  if (err.code === "command" && /non c'è più/.test(err.message || "")) {
-    if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", "Il Bot scelto non c'è più.\nScegline un altro dalla lista.");
-    return show(STATE.ERROR, "Ricontrolla", "Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.");
+  if (err.code === "command" && err.reason === "inactive") {
+    if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+    return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
   }
   show(STATE.ERROR, "Ricontrolla", errorText(err));
 }
@@ -220,7 +243,7 @@ function takeAgents(snapshot) {
     takeAgents.resend = false;
     var names = [], index = 0;
     for (i = 0; i < agents.length; i++) {
-      names.push((watchText(agents[i].name).replace(/[\n\t]/g, " ").substr(0, 28) || "Agente") + "\t" + agents[i].id + "\t" + botOf(agents[i]));
+      names.push((watchText(agents[i].name).replace(/[\n\t]/g, " ").substr(0, 28) || "Bot") + "\t" + agents[i].id + "\t" + botOf(agents[i]));
       if (agent && agents[i].id === agent.id) index = i;
     }
     toWatch({ AGENTS: names.join("\n"), INDEX: index });
@@ -232,10 +255,10 @@ function askingText(wait) {
   if (wait && wait.kind === "question" && wait.questions && wait.questions.length) {
     var q = wait.questions[0], t = q.question || q.header || "";
     if (q.options && q.options.length) t += "\n- " + q.options.join("\n- ");
-    return watchText(t + "\n\n(Rispondi da OpenBot sul telefono.)");
+    return watchText(t + "\n\n" + t("(Rispondi da OpenBot sul telefono.)", "(Answer in OpenBot on your phone.)"));
   }
-  if (wait && wait.kind === "approval") return "Ti chiede un'approvazione. Aprila da OpenBot sul telefono.";
-  return "Ha bisogno di te. Apri OpenBot sul telefono.";
+  if (wait && wait.kind === "approval") return t("Ti chiede un'approvazione. Aprila da OpenBot sul telefono.", "Needs your approval. Open OpenBot on your phone.");
+  return t("Ha bisogno di te. Apri OpenBot sul telefono.", "Needs you. Open OpenBot on your phone.");
 }
 
 /* ---- conversation ---- */
@@ -250,8 +273,8 @@ function stopPolling() {
 
 function showIdle(a) {
   if (!a) {
-    if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", "Il Bot scelto non c'è più.\nScegline un altro dalla lista.");
-    return show(STATE.ERROR, "Ricontrolla", "Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.");
+    if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+    return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
   }
   if (a.state === "waiting") return show(STATE.ASKING, "Aspetta te", askingText(a.wait));
   show(STATE.READY, "Premi per parlare", "");
@@ -260,8 +283,8 @@ function showIdle(a) {
 function hello() {
   stopPolling();
   var mine = generation;
-  if (!client.creds()) return showError({ code: "signed_out" });
   sendSettings();
+  if (!ready()) return;
   show(STATE.BUSY, "Mi collego");
   takeAgents.resend = true;
   client.refresh(function (err, snapshot) {
@@ -271,7 +294,7 @@ function hello() {
     if (a && a.state === "working") return watchReply(mine, { reply: a.reply, updatedAt: a.updatedAt }, Date.now(), true, "");
     if (a && a.state !== "waiting" && a.reply && hasUnseenReply(agent, a.reply, a.updatedAt)) {
       markSeen(agent, a.reply, a.updatedAt);
-      return show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || "(Risposta senza testo: guardala su OpenBot.)");
+      return show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT);
     }
     showIdle(a);
   });
@@ -289,7 +312,7 @@ function follow(id) {
 
 function botGone() {
   /* No ID here: the watch must show this whatever Bot it is on. */
-  toWatch({ STATE: STATE.ERROR, STATUS: "Scegli Bot", TEXT: "Quel Bot non c'è più.\nScegline un altro dalla lista." });
+  toWatch({ STATE: STATE.ERROR, STATUS: "Scegli Bot", TEXT: BOT_GONE });
 }
 
 /* A Bot was picked on the watch, which already shows it. Look in silence for a question or a new
@@ -299,7 +322,7 @@ function peek() {
   var mine = generation;
   peekTimer = setTimeout(function () {
     peekTimer = null;
-    if (!client.creds()) return showError({ code: "signed_out" });
+    if (!ready()) return;
     client.refresh(function (err, snapshot) {
       if (mine !== generation) return;
       if (err) {
@@ -312,7 +335,7 @@ function peek() {
       if (a.state === "working") return watchReply(mine, { reply: a.reply, updatedAt: a.updatedAt }, Date.now(), true, "", true);
       if (a.reply && hasUnseenReply(agent, a.reply, a.updatedAt)) {
         markSeen(agent, a.reply, a.updatedAt);
-        show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || "(Risposta senza testo: guardala su OpenBot.)");
+        show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT);
       }
     });
   }, PEEK_DELAY);
@@ -321,19 +344,19 @@ function peek() {
 function say(text) {
   stopPolling();
   var mine = generation;
-  var said = "Tu: " + watchText(text);
-  if (!client.creds()) return showError({ code: "signed_out" });
+  var said = t("Tu: ", "You: ") + watchText(text);
+  if (!ready()) return;
   show(STATE.BUSY, "Invio", said);
   client.refresh(function (err, before) {
     if (mine !== generation) return;
     if (err) {
       if (err.code === "signed_out" || err.code === "session_ended" || err.code === "no_entropy") return showError(err);
-      return show(STATE.ERROR, "Riprova", "Non inviato.\n" + errorText(err));
+      return show(STATE.ERROR, "Riprova", NOT_SENT + errorText(err));
     }
     var base = takeAgents(before);
     if (!base || !agent) {
-      if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", "Il Bot scelto non c'è più.\nScegline un altro dalla lista.");
-      return show(STATE.ERROR, "Ricontrolla", "Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.");
+      if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+      return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
     }
     var target = agent.id, messageId;
     try { messageId = C.uuid4(store); } catch (e) { return showError({ code: "no_entropy" }); }
@@ -344,8 +367,8 @@ function say(text) {
         /* No automatic retry: after a timeout the server may have got the message already, and
            sending it twice could repeat an action. The user decides. */
         var unsure = err2.code === "network" || err2.code === "timeout";
-        if (unsure) return show(STATE.ERROR, "Torna al Bot", "Forse non inviato.\nControlla su OpenBot prima di riprovare.\n\n" + errorText(err2));
-        return show(STATE.ERROR, "Riprova", "Non inviato.\n" + errorText(err2));
+        if (unsure) return show(STATE.ERROR, "Torna al Bot", t("Forse non inviato.\nControlla su OpenBot prima di riprovare.\n\n", "Maybe not sent.\nCheck in OpenBot before trying again.\n\n") + errorText(err2));
+        return show(STATE.ERROR, "Riprova", NOT_SENT + errorText(err2));
       }
       watchReply(mine, { reply: base.reply, updatedAt: base.updatedAt }, Date.now(), false, said);
     });
@@ -384,8 +407,8 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
       var a = null;
       for (var i = 0; i < snapshot.agents.length; i++) if (agent && snapshot.agents[i].id === agent.id) a = snapshot.agents[i];
       if (!a) {
-        if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", "Il Bot scelto non c'è più.\nScegline un altro dalla lista.");
-        return show(STATE.ERROR, "Ricontrolla", "Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.");
+        if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+        return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
       }
       var now = Date.now();
       if (a.state === "waiting") {
@@ -403,7 +426,7 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
           shownStatus = "";
           settledAt = now;
           markSeen(agent, a.reply, a.updatedAt);
-          show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || "(Risposta senza testo: guardala su OpenBot.)");
+          show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT);
         } else if (shownReply !== null) {
           if (!settledAt) settledAt = now;
           if (shownStatus) { shownStatus = ""; show(STATE.READY, "Premi per parlare"); }
@@ -412,7 +435,7 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
       /* Keep listening a little after a reply: agents often send a second message. */
       if (settledAt && now - settledAt > 90000) return;
       if (now - since > 15 * 60000) {
-        if (shownReply === null && !quiet) show(STATE.READY, "Premi per parlare", "Ci sta mettendo un po'. Riapri l'app più tardi: trovi qui la risposta.");
+        if (shownReply === null && !quiet) show(STATE.READY, "Premi per parlare", t("Ci sta mettendo un po'. Riapri l'app più tardi: trovi qui la risposta.", "This is taking a while. Open the app later: the answer will be here."));
         return;
       }
       later();
@@ -433,18 +456,20 @@ function pageState() {
   var login = loginState();
   var signedIn = !!client.creds();
   var st = loadSettings();
-  return { signedIn: signedIn, light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
+  return { it: IT, signedIn: signedIn, hasKey: !!client.hostKey(), light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
 }
 
 var LOGIN_ERRORS = {
-  invalid_email: "Questa email non sembra giusta.",
-  invalid_sign_in_code: "Codice sbagliato. Riprova.",
-  sign_in_code_expired: "Il codice è scaduto. Ricomincia.",
-  too_many_code_attempts: "Troppi tentativi. Ricomincia tra qualche minuto.",
-  code_recently_sent: "Ti ho appena mandato un codice. Aspetta un minuto.",
-  company_sign_in_required: "Questa email entra con l'accesso aziendale, che qui non è supportato.",
-  rate_limited: "Troppi tentativi. Aspetta qualche minuto."
+  invalid_email: t("Questa email non sembra giusta.", "That email doesn't look right."),
+  invalid_sign_in_code: t("Codice sbagliato. Riprova.", "Wrong code. Try again."),
+  sign_in_code_expired: t("Il codice è scaduto. Ricomincia.", "The code expired. Start over."),
+  too_many_code_attempts: t("Troppi tentativi. Ricomincia tra qualche minuto.", "Too many attempts. Start over in a few minutes."),
+  code_recently_sent: t("Ti ho appena mandato un codice. Aspetta un minuto.", "A code was just sent. Wait a minute."),
+  company_sign_in_required: t("Questa email entra con l'accesso aziendale, che qui non è supportato.", "This email uses company sign-in, which isn't supported here."),
+  rate_limited: t("Troppi tentativi. Aspetta qualche minuto.", "Too many attempts. Wait a few minutes.")
 };
+var BAD_KEY = t("Questa non è una chiave valida. Copiala tutta: inizia con B ed è lunga 87 caratteri.",
+  "That isn't a valid key. Copy all of it: it starts with B and is 87 characters long.");
 
 function loginError(err) {
   return LOGIN_ERRORS[err.code] || errorText(err);
@@ -455,13 +480,22 @@ function configAction(m, done) {
   if (!m || typeof m !== "object") return done();
   if (m.seed) C.addEntropy(store, m.seed);
   var login = loginState();
+  if (typeof m.key === "string" && m.key && !client.setHostKey(m.key)) {
+    notice = BAD_KEY;
+    return done();
+  }
+  if (m.action === "key") {
+    if (client.creds()) hello();
+    notice = t("Chiave salvata.", "Key saved.");
+    return done();
+  }
   if (m.action === "start" && typeof m.email === "string") {
     var email = m.email.replace(/^\s+|\s+$/g, "");
     return client.startEmail(email, function (err, challengeId) {
       if (err) notice = loginError(err);
       else {
         store.setItem(LOGIN_KEY, JSON.stringify({ email: email, challengeId: challengeId }));
-        notice = "Codice inviato: guarda la posta.";
+        notice = t("Codice inviato: guarda la posta.", "Code sent: check your mail.");
       }
       done();
     });
@@ -482,7 +516,7 @@ function configAction(m, done) {
     if (LIGHT_CHOICES.indexOf(m.light) >= 0) cur.light = m.light;
     store.setItem(SETTINGS_KEY, JSON.stringify(cur));
     sendSettings();
-    notice = "Salvato.";
+    notice = t("Salvato.", "Saved.");
     return done();
   }
   if (m.action === "reset" || m.action === "logout") {
@@ -494,7 +528,7 @@ function configAction(m, done) {
       agent = null;
       store.removeItem(AGENT_KEY);
       showError({ code: "signed_out" });
-      notice = "Sei uscito da questo orologio. L'accesso resta valido sui server OpenBot finché non fai un nuovo accesso da qui o togli «Pebble Time 2» dai dispositivi collegati in OpenBot.";
+      notice = t("Sei uscito da questo orologio. L'accesso resta valido sui server OpenBot finché non fai un nuovo accesso da qui o togli «Pebble Time 2» dai dispositivi collegati in OpenBot.", "Signed out on this watch. The session stays valid on OpenBot's servers until you sign in here again or remove \"Pebble Time 2\" from the linked devices in OpenBot.");
     }
     store.removeItem(LOGIN_KEY);
   }
@@ -535,10 +569,10 @@ Pebble.addEventListener("webviewclosed", function (e) {
   if (!m || m.action === "done") return;
   configAction(m, function () {
     /* Classic flow: the page is closed, so the outcome is told on the watch. */
-    if (client.creds()) return;
+    if (client.creds()) { if (notice && m.key) show(STATE.SETUP, "Serve l'accesso", notice); return; }
     var login = loginState();
     show(STATE.SETUP, "Serve l'accesso", login.challengeId
-      ? (notice || "Codice inviato.") + "\nRiapri le impostazioni e scrivi il codice."
+      ? (notice || t("Codice inviato.", "Code sent.")) + t("\nRiapri le impostazioni e scrivi il codice.", "\nOpen the settings again and type the code.")
       : notice || ERRORS.signed_out);
   });
 });

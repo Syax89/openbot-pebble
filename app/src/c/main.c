@@ -26,6 +26,7 @@ enum { SCR_HOME = UI_SCR_HOME, SCR_LISTEN = UI_SCR_LISTEN, SCR_WAIT = UI_SCR_WAI
 #define ID_LEN 96
 #define TEXT_LEN 1800
 #define PERSIST_SETTINGS 1
+#define PERSIST_LANG 2
 
 // Page text (the rest of the layout lives in scene.c).
 #define ANSWER_X 10
@@ -83,7 +84,7 @@ static char s_text[TEXT_LEN] = "";
 static char s_shown[TEXT_LEN] = "";  // what the page text layer holds; outlives s_text while it slides away
 static char s_said[128] = "";        // the question just dictated
 static char s_status[64] = "Mi collego";
-static char s_agent[NAME_LEN] = "OpenBot";
+static char s_agent[NAME_LEN] = "Wink";
 static char s_agents[MAX_AGENTS][NAME_LEN];
 static uint8_t s_agent_bots[MAX_AGENTS];
 static int s_bot;
@@ -92,6 +93,22 @@ static int s_agent_count, s_agent_index;
 // Light while waiting (see docs-LUCE.md).
 static int s_light_secs = 60;
 static bool s_light_held;
+
+// Italian or English: the phone decides (LANG); before the first contact, the watch's own language.
+static bool s_it;
+#define T(it, en) (s_it ? (it) : (en))
+
+// The phone's STATUS words are codes in Italian; this is what the user reads.
+static const char *status_text(const char *code) {
+  static const char *EN[][2] = {
+    {"Mi collego", "Connecting"}, {"Controllo", "Checking"}, {"Sta pensando", "Thinking"},
+    {"Sta lavorando", "Working"}, {"Continua a lavorare", "Still working"},
+  };
+  for (unsigned i = 0; !s_it && i < ARRAY_LENGTH(EN); i++) {
+    if (strcmp(code, EN[i][0]) == 0) return EN[i][1];
+  }
+  return code;
+}
 
 // ---- state helpers ----
 
@@ -133,7 +150,7 @@ int scene_bot_count(void) { return s_agent_count; }
 
 const char *scene_bot_name(int index) {
   // While not browsing the list, the phone's own name for the Bot in use wins.
-  if (index >= s_agent_count || (!s_list && index == s_agent_index)) return s_state == STATE_SETUP ? "OpenBot" : s_agent;
+  if (index >= s_agent_count || (!s_list && index == s_agent_index)) return s_state == STATE_SETUP ? "Wink" : s_agent;
   return s_agents[index];
 }
 
@@ -165,10 +182,10 @@ void scene_body_gone(void) {
 }
 
 static const char *error_label(void) {
-  if (s_state == STATE_SETUP || s_error_action == ERR_HELLO) return "Ricontrolla";
-  if (s_error_action == ERR_HOME) return "Torna al Bot";
-  if (s_error_action == ERR_MENU) return "Scegli Bot";
-  return "Riprova";
+  if (s_state == STATE_SETUP || s_error_action == ERR_HELLO) return T("Ricontrolla", "Check again");
+  if (s_error_action == ERR_HOME) return T("Torna al Bot", "Back to Bot");
+  if (s_error_action == ERR_MENU) return T("Scegli Bot", "Choose Bot");
+  return T("Riprova", "Try again");
 }
 
 static void refresh(void) {
@@ -179,7 +196,7 @@ static void refresh(void) {
   v.down = v.page + 1 < v.pages;
   if (scr == SCR_HOME) {
     v.icon = SCENE_ICON_MIC;
-    v.card = "Parla";
+    v.card = T("Parla", "Talk");
   } else if (scr == SCR_ANSWER) {
     v.icon = s_state == STATE_ASKING ? SCENE_ICON_NONE : SCENE_ICON_MIC;
   } else if (scr == SCR_ERROR || scr == SCR_SETUP) {
@@ -188,7 +205,7 @@ static void refresh(void) {
     if (scr == SCR_ERROR && s_error_action == ERR_HOME) v.icon = SCENE_ICON_BACK;
     if (scr == SCR_ERROR && s_error_action == ERR_MENU) v.icon = SCENE_ICON_LIST;
   } else if (scr == SCR_LISTEN || scr == SCR_WAIT) {
-    const char *status = scr == SCR_LISTEN ? "Invio in corso" : s_status;
+    const char *status = scr == SCR_LISTEN ? T("Invio in corso", "Sending") : status_text(s_status);
     v.question = s_said[0] != '\0';
     v.card = v.question ? s_said : status;
     v.label = status;
@@ -476,7 +493,7 @@ static void watchdog_fired(void *data) {
   s_watchdog = NULL;
   s_watchdog_deadline = 0;
   if (s_state != STATE_BUSY) return;
-  set_text("Il telefono non risponde.\nControlla su OpenBot prima di riprovare.");
+  set_text(T("Il telefono non risponde.\nControlla su OpenBot prima di riprovare.", "Phone not responding.\nCheck in OpenBot before trying again."));
   set_state(STATE_ERROR, "Ricontrolla");
 }
 
@@ -537,6 +554,12 @@ static void parse_agents(const char *list) {
 }
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
+  Tuple *lang = dict_find(iter, MESSAGE_KEY_LANG);
+  if (lang && (lang->value->int32 == 1) != s_it) {
+    s_it = !s_it;
+    persist_write_bool(PERSIST_LANG, s_it);
+    refresh();
+  }
   Tuple *light = dict_find(iter, MESSAGE_KEY_LIGHT);
   if (light) {
     int secs = light->value->int32;
@@ -602,7 +625,7 @@ static void outbox_failed(DictionaryIterator *iter, AppMessageResult reason, voi
     return;
   }
   cancel_watchdog();
-  enter_error("Il telefono non risponde.", true);
+  enter_error(T("Il telefono non risponde.", "Phone not responding."), true);
 }
 
 // ---- dictation ----
@@ -630,7 +653,7 @@ static void send_said(const char *text) {
     vibes_short_pulse();
     arm_watchdog(110000);
   } else {
-    enter_error("Il telefono non risponde.", true);
+    enter_error(T("Il telefono non risponde.", "Phone not responding."), true);
   }
 }
 
@@ -644,26 +667,26 @@ static void dictation_done(DictationSession *session, DictationSessionStatus sta
     case DictationSessionStatusFailureTranscriptionRejectedWithError:
       return;  // the user backed out
     case DictationSessionStatusFailureNoSpeechDetected:
-      enter_error("Non ho sentito niente.", true);
+      enter_error(T("Non ho sentito niente.", "I didn't hear anything."), true);
       return;
     case DictationSessionStatusFailureConnectivityError:
-      enter_error("Dettatura senza internet.", true);
+      enter_error(T("Dettatura senza internet.", "No internet for dictation."), true);
       return;
     case DictationSessionStatusFailureRecognizerError:
-      enter_error("Non ho capito le parole.", true);
+      enter_error(T("Non ho capito le parole.", "I didn't catch that."), true);
       return;
     case DictationSessionStatusFailureDisabled:
-      enter_error("Dettatura non disponibile.\nControlla le impostazioni dell'orologio.", false);
+      enter_error(T("Dettatura non disponibile.\nControlla le impostazioni dell'orologio.", "Dictation unavailable.\nCheck the watch settings."), false);
       return;
     default:
-      enter_error("Dettatura non disponibile.\nControlla le impostazioni dell'orologio.", false);
+      enter_error(T("Dettatura non disponibile.\nControlla le impostazioni dell'orologio.", "Dictation unavailable.\nCheck the watch settings."), false);
       return;
   }
 }
 
 static void retry_hello(void) {
   if (!connection_service_peek_pebble_app_connection()) {
-    set_text("Telefono non collegato.");
+    set_text(T("Telefono non collegato.", "Phone not connected."));
     set_state(STATE_ERROR, "Ricontrolla");
     return;
   }
@@ -673,7 +696,7 @@ static void retry_hello(void) {
   if (send_cmd(CMD_HELLO, NULL)) {
     arm_watchdog(55000);
   } else {
-    enter_error("Il telefono non risponde.", true);
+    enter_error(T("Il telefono non risponde.", "Phone not responding."), true);
   }
 }
 
@@ -687,14 +710,14 @@ static void start_dictation(void) {
     return;
   }
   if (!connection_service_peek_pebble_app_connection()) {
-    enter_error("Telefono non collegato.", true);
+    enter_error(T("Telefono non collegato.", "Phone not connected."), true);
     return;
   }
   // A new session each time: a reused one is what tends to come back "not available".
   if (s_dictation) dictation_session_destroy(s_dictation);
   s_dictation = dictation_session_create(1024, dictation_done, NULL);
   if (!s_dictation || dictation_session_start(s_dictation) != DictationSessionStatusSuccess) {
-    enter_error("Dettatura non disponibile.\nControlla le impostazioni dell'orologio.", false);
+    enter_error(T("Dettatura non disponibile.\nControlla le impostazioni dell'orologio.", "Dictation unavailable.\nCheck the watch settings."), false);
   }
 }
 
@@ -1093,7 +1116,7 @@ static void window_load(Window *window) {
   app_focus_service_subscribe(focus_changed);
 
   if (!connection_service_peek_pebble_app_connection()) {
-    set_text("Telefono non collegato.");
+    set_text(T("Telefono non collegato.", "Phone not connected."));
     set_state(STATE_ERROR, "Ricontrolla");
   } else {
     set_state(STATE_BUSY, "Mi collego");
@@ -1136,6 +1159,7 @@ static void init(void) {
     int secs = persist_read_int(PERSIST_SETTINGS) & 0xFFFF;  // older builds set a tint bit; ignored now
     s_light_secs = secs <= 600 ? secs : 60;
   }
+  s_it = persist_exists(PERSIST_LANG) ? persist_read_bool(PERSIST_LANG) : strncmp(i18n_get_system_locale(), "it", 2) == 0;
   app_message_register_inbox_received(inbox_received);
   app_message_register_outbox_failed(outbox_failed);
   app_message_open(2560, 1280);

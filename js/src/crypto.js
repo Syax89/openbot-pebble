@@ -169,7 +169,18 @@ function openReply(responseKey, requestId, sealed) {
   return fromUtf8(plain);
 }
 
+/* A server key is an uncompressed P-256 point that really lies on the curve. */
+function validPublicKey(text) {
+  try {
+    var raw = unb64url(text);
+    return raw.length === 65 && raw[0] === 4 && curve.keyFromPublic(Array.prototype.slice.call(raw)).validate().result === true;
+  } catch (e) {
+    return false;
+  }
+}
+
 module.exports = {
+  validPublicKey: validPublicKey,
   utf8: utf8,
   fromUtf8: fromUtf8,
   b64url: b64url,

@@ -10,10 +10,11 @@ var C = require("./crypto");
 /* Build-time constants (see build.sh). */
 var AUTH_URL = __AUTH_URL__;
 const TEST_BUILD = __TEST_BUILD__;
-var HOST_WATCH_KEY = __HOST_WATCH_KEY__;
+var BUILT_IN_KEY = __HOST_WATCH_KEY__;  /* empty in the public build */
 
 var CREDS_KEY = "openbot.creds";
 var DEVICE_KEY = "openbot.device";
+var HOST_KEY = "openbot.hostKey";
 var TICKET_MARGIN_MS = 60000;
 var HTTP_TIMEOUT_MS = 25000;
 
@@ -21,8 +22,25 @@ function fail(code, status) {
   return { code: code, status: status || 0 };
 }
 
-function createClient(store, xhrFactory) {
+function createClient(store, xhrFactory, language) {
   var tickets = {};
+
+  function hostKey() {
+    return store.getItem(HOST_KEY) || BUILT_IN_KEY || "";
+  }
+
+  /* Public key of the user's own server, typed in the settings. Returns false when it is not a key. */
+  function setHostKey(text) {
+    var m = /(^|[^A-Za-z0-9_-])(B[A-Za-z0-9_-]{86})(?![A-Za-z0-9_-])/.exec(String(text));
+    if (!m || !C.validPublicKey(m[2])) return false;
+    if (m[2] !== hostKey()) {
+      store.setItem(HOST_KEY, m[2]);
+      /* Another server: look again for the one that opens our requests. */
+      var creds = loadCreds();
+      if (creds && creds.hosts.length > 1) { creds.hostId = null; saveCreds(creds); }
+    }
+    return true;
+  }
 
   function http(method, url, bearer, body, cb) {
     var xhr = xhrFactory();
@@ -192,7 +210,7 @@ function createClient(store, xhrFactory) {
         responseKey = C.b64url(C.randomBytes(store, 32));
         ts = Date.now();
         var plaintext = { id: id, ts: ts, responseKey: responseKey, command: JSON.stringify(command) };
-        sealed = C.seal(store, HOST_WATCH_KEY, "openbot-watch-request-v1", hostId + "\n" + ticket.jti, JSON.stringify(plaintext));
+        sealed = C.seal(store, hostKey(), "openbot-watch-request-v1", hostId + "\n" + ticket.jti, JSON.stringify(plaintext));
         var digest = C.b64url(C.sha256(C.utf8(sealed)));
         proof = C.sign(creds.privateKey, JSON.stringify(["openbot-watch-request-v1", hostId, ticket.jti, digest, ts]));
       } catch (e) {
@@ -217,7 +235,7 @@ function createClient(store, xhrFactory) {
           return cb(fail("invalid"));
         }
         if (!result || result.ok !== true) {
-          return cb({ code: "command", status: 200, message: result && result.message ? String(result.message) : "" });
+          return cb({ code: "command", status: 200, reason: result && result.error, message: result && result.message ? String(result.message) : "" });
         }
         var snapshot = null;
         if (result.snapshot) {
@@ -239,7 +257,8 @@ function createClient(store, xhrFactory) {
   function refresh(cb) {
     var creds = loadCreds();
     if (!creds) return cb(fail("signed_out"));
-    var command = { type: "refresh", language: "it" };
+    if (!hostKey()) return cb(fail("no_key"));
+    var command = { type: "refresh", language: language || "en" };
     if (creds.hostId) return relay(creds, creds.hostId, command, cb);
     /* Several servers on the account: the right one is the one that can open the request. */
     var i = 0, best = null;
@@ -263,6 +282,7 @@ function createClient(store, xhrFactory) {
   function send(agentId, text, messageId, cb) {
     var creds = loadCreds();
     if (!creds) return cb(fail("signed_out"));
+    if (!hostKey()) return cb(fail("no_key"));
     if (!creds.hostId) return cb(fail("no_server"));
     relay(creds, creds.hostId, { type: "send", serverId: creds.hostId, agentId: agentId, text: text, messageId: messageId }, cb);
   }
@@ -273,6 +293,8 @@ function createClient(store, xhrFactory) {
     refresh: refresh,
     send: send,
     clear: clear,
+    hostKey: hostKey,
+    setHostKey: setHostKey,
     creds: loadCreds
   };
 }

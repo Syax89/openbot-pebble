@@ -1,4 +1,6 @@
-# OpenBot per Pebble Time 2
+# Wink per OpenBot
+
+> Per **[openbot.run](https://openbot.run/)** (openbot-hub/openbot). Non riguarda l'altro progetto chiamato OpenBot.
 
 App per parlare con i propri agenti [OpenBot](https://github.com/openbot-hub/openbot) dal polso: scegli il Bot, detti il messaggio e leggi la risposta sull'orologio.
 
@@ -6,7 +8,7 @@ Progetto personale, non ufficiale. Funziona solo su Pebble Time 2 (piattaforma `
 
 ## Stato
 
-- Ultima versione: **v5.2 «Forme»**, in `dist/OpenBot-Pebble-v5.2.pbw` (le versioni precedenti sono solo archivio).
+- Ultima versione: **5.3.0 «Wink»**, in `dist/Wink-5.3.0.pbw`. In inglese e italiano. Le versioni precedenti sono solo archivio.
 - Provata con i test automatici e nell'emulatore.
 - **Da provare sull'orologio vero:** touch, vibrazioni, retroilluminazione, resa grafica, fluidità e uscita dalle impostazioni sul telefono.
 
@@ -34,10 +36,10 @@ Usa lo stesso protocollo del client orologio di OpenBot, riscritto in JavaScript
 
 ## Installazione
 
-1. Apri `dist/OpenBot-Pebble-v5.2.pbw` sul telefono con l'app Pebble.
-2. Nelle impostazioni dell'app entra con email e codice.
+1. Apri `dist/Wink-5.3.0.pbw` sul telefono con l'app Pebble.
+2. Nelle impostazioni di Wink scrivi la chiave pubblica del server (`publicKey` in `openbot-watch-relay-key-v1.json`), poi entra con email e codice.
 
-**Attenzione:** il pacchetto contiene la chiave pubblica di un server preciso. Per usarlo con un altro server va ricompilato.
+Il pacchetto non contiene chiavi: ognuno usa la propria. I pacchetti fino alla v5.2 contengono invece la chiave pubblica di un server preciso.
 
 ## Compilare
 
@@ -48,7 +50,7 @@ Servono Node.js, Python 3 e il Pebble SDK 4.44. Gli strumenti non sono nel repos
 js/build.sh
 ```
 
-La build legge la chiave pubblica da `~/.config/OpenBot/openbot-watch-relay-key-v1.json`, oppure dal file indicato in `OPENBOT_KEY_FILE`.
+`OPENBOT_KEY_FILE=file.json js/build.sh` crea invece una build personale con la chiave già dentro.
 
 ## Test
 
@@ -66,6 +68,7 @@ git clone https://github.com/openbot-hub/openbot upstream/openbot
 | `app/` | App dell'orologio (C) |
 | `js/` | Parte sul telefono (JavaScript) |
 | `test/` | Test |
+| `store/` | Testi e immagini per lo store |
 | `tools/` | Generazione delle forme e dell'icona |
 | `dist/` | Pacchetti `.pbw` e schermate |
 | `design*/`, `mockup-simone/` | Proposte grafiche |

@@ -1,14 +1,14 @@
 {
-  "name": "openbot-pebble",
+  "name": "wink-for-openbot",
   "author": "Simone",
-  "version": "1.0.0",
+  "version": "5.3.0",
   "keywords": [
     "pebble-app"
   ],
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "OpenBot",
+    "displayName": "Wink",
     "uuid": "7f3a2c91-5b64-4e0d-9a18-c2d6e4b7a530",
     "sdkVersion": "3",
     "enableMultiJS": true,
@@ -31,7 +31,8 @@
       "INDEX",
       "BOT",
       "LIGHT",
-      "ID"
+      "ID",
+      "LANG"
     ],
     "resources": {
       "media": [
@@ -52,7 +53,7 @@
             "signal.openbot.run"
           ]
         },
-        "reason": "Per parlare con i tuoi agenti OpenBot",
+        "reason": "To talk to your own OpenBot agents",
         "required": true
       }
     ]

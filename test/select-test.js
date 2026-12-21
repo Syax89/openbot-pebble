@@ -8,7 +8,7 @@ global.XMLHttpRequest = function () {};
 global.Pebble = { addEventListener: (n, f) => { on[n] = f; }, sendAppMessage: (m, ok) => { sent.push(m); setTimeout(ok, 5); }, openURL() {} };
 Module._load = function (name, ...rest) {
   if (name === "./client") return { createClient: () => ({
-    creds: () => ({}), clear() {},
+    creds: () => ({}), hostKey: () => "k", clear() {},
     refresh: (cb) => { refreshes++; setTimeout(() => (failWith ? cb(failWith) : cb(null, { state: "ready", agents: bots.map((b) => ({ ...b })) })), 30); },
     send: (id, text, mid, cb) => { sends.push(id); setTimeout(cb, 10); },
   }) };
