@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>OpenBot — i Bot sul polso</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=Roboto+Condensed:wght@500;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB27F}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1300px; box-sizing: border-box; padding: 56px 64px; background: #16171B; color: #ECEAE4; font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 40px">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.12em; color: #FF8A3D">APPROFONDIMENTO · OPENBOT WORKSPACE → PEBBLE</div>
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 700; letter-spacing: -0.02em">I Bot sul polso</h2>
+<p style="margin: 0; font-size: 17px; color: #A9A7A0; max-width: 900px">Ogni Bot di OpenBot ha conversazioni, routine, approvazioni, attività e un computer suo. L'orologio non fa il lavoro: sceglie il Bot, chiede, approva e riceve. Tutto il resto resta sul telefono.</p>
+</div>
+<div style="display: flex; gap: 12px; font-size: 13px; color: #C9C7C0">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #34353B; border-radius: 999px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #FF5500"></span>Assistente</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #34353B; border-radius: 999px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #3D8BFF"></span>Knowledge</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #34353B; border-radius: 999px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #00AA55"></span>Bot personalizzato</div>
+</div>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px">
+
+<!-- A SCELTA BOT -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #111; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: center; align-items: center">I tuoi Bot</div>
+<div style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #CFCBC0">
+<div style="width: 26px; height: 26px; border-radius: 7px; background: #FF5500; color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">A</div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">Assistente</span><span style="font-size: 11px; color: #555">generale</span></div></div>
+<div style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #0055AA; color: #fff">
+<div style="width: 26px; height: 26px; border-radius: 7px; background: #fff; color: #0055AA; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">K</div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">Knowledge</span><span style="font-size: 11px">documenti con fonti</span></div></div>
+<div style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #CFCBC0">
+<div style="width: 26px; height: 26px; border-radius: 7px; background: #00AA55; color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">R</div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">Ricerca web</span><span style="font-size: 11px; color: #555">Bot personalizzato · 1 attivo</span></div></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #555">Nuovi Bot: crea dal telefono</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">A · Scelta Bot</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">UP / DOWN</b> evidenzia · <b style="color: #FF8A3D">SELECT</b> apre chat<br><b style="color: #FF8A3D">SELECT tieni</b> parla subito a quel Bot<br><b style="color: #5FB4FF">Swipe ← →</b> cambia Bot dentro la chat</div>
+</div>
+</div>
+
+<!-- B KNOWLEDGE -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #0055AA; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; padding: 0 8px"><span>Knowledge</span><span>22:31</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px">
+<div style="align-self: flex-end; background: #0055AA; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 7px; border-radius: 8px 8px 2px 8px">Ferie: quanti giorni restano?</div>
+<div style="background: #fff; border: 2px solid #111; font-size: 14px; line-height: 1.25; padding: 6px 8px; border-radius: 8px 8px 8px 2px">Ti restano [X] giorni. Vanno chiesti 10 giorni prima. <b style="color: #0055AA">[1]</b> <b style="color: #0055AA">[2]</b></div>
+<div style="display: flex; gap: 4px">
+<div style="flex: 1; background: #DDE9FF; color: #0040A0; font-size: 11px; font-weight: 700; padding: 4px; border-radius: 5px">1 · Policy HR.pdf</div>
+<div style="flex: 1; background: #DDE9FF; color: #0040A0; font-size: 11px; font-weight: 700; padding: 4px; border-radius: 5px">2 · Portale ferie</div>
+</div>
+</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">B · Risposta con fonti</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">DOWN</b> fino alle fonti citate<br><b style="color: #FF8A3D">SELECT</b> su fonte: apri sul telefono<br><b style="color: #5FB4FF">Tap [1]</b> mostra titolo e estratto</div>
+</div>
+</div>
+
+<!-- C APPROVAZIONE -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #FFAA00; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #111; color: #FFAA00; font-size: 12px; font-weight: 700; display: flex; justify-content: center; align-items: center">APPROVAZIONE RICHIESTA</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px">
+<div style="font-size: 12px; font-weight: 700">Assistente vuole:</div>
+<div style="font-size: 18px; font-weight: 700; line-height: 1.15">Inviare email a Marco R.</div>
+<div style="font-size: 12px; line-height: 1.25; background: rgba(255,255,255,0.55); padding: 5px 6px; border-radius: 6px">“Confermo venerdì alle 10.”</div>
+<div style="font-size: 11px; font-weight: 700">Regola: email esterne</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 10px 10px">
+<div style="background: #111; color: #fff; font-size: 12px; font-weight: 700; padding: 6px; border-radius: 6px; text-align: center">Tieni SELECT 1 s · Approva</div>
+<div style="font-size: 11px; font-weight: 700; text-align: center">BACK · Rifiuta   DOWN · Testo intero</div>
+</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">C · Approvazioni</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">SELECT tieni 1 s</b> approva (anti-tocco)<br><b style="color: #FF8A3D">BACK</b> rifiuta · <b style="color: #FF8A3D">DOWN</b> leggi tutto<br><b style="color: #5FB4FF">Nessun tap</b> per approvare: solo tasto</div>
+</div>
+</div>
+
+<!-- D ATTIVITA -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #00AA55; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; padding: 0 8px"><span>Ricerca web</span><span>2/4</span></div>
+<div style="padding: 10px 10px 6px; font-size: 16px; font-weight: 700; line-height: 1.15">Confronto voli Bologna → Lisbona</div>
+<div style="height: 6px; margin: 0 10px; background: #CFCBC0; border-radius: 3px"><div style="width: 50%; height: 6px; background: #00AA55; border-radius: 3px"></div></div>
+<div style="display: flex; flex-direction: column; gap: 5px; padding: 10px; font-size: 13px">
+<div style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 50%; background: #00AA55"></span>Browser aperto</div>
+<div style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 50%; background: #00AA55"></span>3 siti consultati</div>
+<div style="display: flex; gap: 6px; align-items: center; font-weight: 700"><span style="width: 12px; height: 12px; border-radius: 50%; border: 2px solid #111; box-sizing: border-box"></span>Leggo i prezzi…</div>
+<div style="display: flex; gap: 6px; align-items: center; color: #666"><span style="width: 12px; height: 12px; border-radius: 50%; border: 2px solid #999; box-sizing: border-box"></span>Riepilogo</div>
+</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">D · Attività in corso</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0">Passi in diretta dal Bot<br><b style="color: #FF8A3D">BACK</b> continua in background<br><b style="color: #FF8A3D">SELECT tieni</b> ferma il Bot · doppia vibrazione a fine</div>
+</div>
+</div>
+
+<!-- E TAKEOVER -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #111; color: #fff; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; box-sizing: border-box; text-align: center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFAA00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+<div style="font-size: 19px; font-weight: 700; line-height: 1.15">Ricerca web ha bisogno di te</div>
+<div style="font-size: 13px; line-height: 1.25; color: #DDD">Login con codice 2FA sul sito della compagnia aerea</div>
+<div style="background: #FFAA00; color: #111; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 6px">SELECT · Prendi il controllo sul telefono</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">E · Takeover</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">SELECT</b> apre il browser del Bot sul telefono<br><b style="color: #FF8A3D">BACK</b> più tardi (resta in coda)<br>Mai password sull'orologio</div>
+</div>
+</div>
+
+<!-- F ROUTINE -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #111; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: center; align-items: center">Timeline · Oggi</div>
+<div style="display: flex; gap: 8px; padding: 10px 10px 6px; align-items: center">
+<div style="width: 30px; height: 30px; border-radius: 8px; background: #FF5500; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 700; color: #555">07:30 · Routine</span><span style="font-size: 16px; font-weight: 700">Riepilogo mattino</span></div>
+</div>
+<div style="margin: 0 10px; background: #fff; border: 2px solid #111; border-radius: 8px; padding: 6px 8px; font-size: 13px; line-height: 1.3">3 riunioni, la prima alle 9:30.<br>2 email importanti.<br>Nebbia fino alle 10.</div>
+<div style="padding: 8px 10px; font-size: 11px; font-weight: 700; color: #555">Assistente · ogni giorno feriale</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">F · Routine in Timeline</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0">Ogni esecuzione diventa un pin<br><b style="color: #FF8A3D">SELECT</b> continua la chat · <b style="color: #FF8A3D">UP/DOWN</b> pin<br><b style="color: #5FB4FF">Tap</b> leggi ad alta voce</div>
+</div>
+</div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: 1.35fr 1fr 0.85fr; gap: 24px">
+
+<section style="background: #1F2025; border: 1px solid #2E2F35; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; color: #FF8A3D">Come si collega</h3>
+<div style="display: flex; align-items: stretch; gap: 10px">
+<div style="flex: 1; background: #2A2B30; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 600; font-size: 15px">Pebble Time 2</div>
+<div style="font-size: 13px; color: #A9A7A0; line-height: 1.4">App C: schermate, tasti, microfono, vibrazione</div></div>
+<div style="display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8C8A84; text-align: center; width: 56px">BLE ⇄</div>
+<div style="flex: 1; background: #2A2B30; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 600; font-size: 15px">App Pebble sul telefono</div>
+<div style="font-size: 13px; color: #A9A7A0; line-height: 1.4">Parte JS: dettatura → testo, token OAuth, cache</div></div>
+<div style="display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8C8A84; text-align: center; width: 56px">HTTPS WS ⇄</div>
+<div style="flex: 1; background: #2A2B30; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 600; font-size: 15px">OpenBot workspace</div>
+<div style="font-size: 13px; color: #A9A7A0; line-height: 1.4">Bot, computer, gateway con policy Cedar</div></div>
+</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #C9C7C0; background: #16171B; border-radius: 10px; padding: 12px 14px">REST  /api/v2/organizations/{orgId}/…  → Bot, conversazioni, approvazioni<br>WebSocket (AsyncAPI) → esecuzioni dei Bot in diretta → schermata D<br>Auth: OAuth 2.1 PKCE o API key, solo sul telefono</div>
+</section>
+
+<section style="background: #1F2025; border: 1px solid #2E2F35; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Le 8 parti di un Bot: dove vivono</h3>
+<div style="display: grid; grid-template-columns: 130px 1fr; gap: 7px 14px; font-size: 14px; line-height: 1.35">
+<div style="font-weight: 600">Conversazioni</div><div>Orologio · schermate B, voce</div>
+<div style="font-weight: 600">Approvazioni</div><div>Orologio · schermata C</div>
+<div style="font-weight: 600">Attività</div><div>Orologio · schermata D</div>
+<div style="font-weight: 600">Routine</div><div>Orologio (pin F) · si creano dal telefono</div>
+<div style="font-weight: 600">Computer</div><div>Takeover sul telefono · avviso E</div>
+<div style="font-weight: 600">Memoria, Skill, App</div><div style="color: #A9A7A0">Solo telefono / desktop</div>
+</div>
+</section>
+
+<section style="background: #1F2025; border: 1px solid #2E2F35; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Vibrazioni per Bot</h3>
+<div style="display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; font-size: 14px; line-height: 1.35">
+<div>Risposta pronta</div><div style="font-family: 'JetBrains Mono', monospace">• •</div>
+<div>Approvazione</div><div style="font-family: 'JetBrains Mono', monospace">— — —</div>
+<div>Takeover</div><div style="font-family: 'JetBrains Mono', monospace">— • —</div>
+<div>Routine completata</div><div style="font-family: 'JetBrains Mono', monospace">•</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #A9A7A0">Retroilluminazione nel colore del Bot che scrive, così lo riconosci al buio.</p>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

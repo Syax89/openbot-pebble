@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs the protocol tests against OpenBot's official contract code (needs ../upstream/openbot)
+# and the host UI command tests (app/src/c/ui_logic.h, the same logic main.c calls).
+set -euo pipefail
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"; rm -f ./.client-test.mjs' EXIT
+../js/node_modules/.bin/esbuild client-test.ts --bundle --platform=node --format=esm --packages=external --external:../js/node_modules/esbuild/lib/main.js --outfile="$out/test.mjs" --log-level=error
+cp "$out/test.mjs" ./.client-test.mjs
+node ./.client-test.mjs
+echo
+"${CC:-gcc}" -std=c99 -Wall -Wextra -Werror -I ../app/src/c ui-test.c -o "$out/ui-test"
+"$out/ui-test"

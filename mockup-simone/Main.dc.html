@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>OpenBot per Pebble Time 2</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=Roboto+Condensed:wght@500;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB27F}
+</style>
+</helmet>
+<div style="width: 1680px; height: 1240px; box-sizing: border-box; padding: 56px 64px; background: #16171B; color: #ECEAE4; font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 40px">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.12em; color: #FF8A3D">CONCEPT · PEBBLE TIME 2 · 200×228 E-PAPER 64 COLORI</div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 56px; font-weight: 700; letter-spacing: -0.02em">OpenBot</h1>
+<p style="margin: 0; font-size: 17px; color: #A9A7A0; max-width: 760px">Assistente vocale per PebbleOS: tieni premuto SELECT, parla, leggi la risposta. Pulsanti prima di tutto, touch come scorciatoia.</p>
+</div>
+<div style="display: flex; gap: 12px; font-size: 13px; color: #A9A7A0">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #34353B; border-radius: 999px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #FF8A3D"></span>Pulsante</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #34353B; border-radius: 999px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #5FB4FF"></span>Touch</div>
+</div>
+</header>
+
+<!-- WATCH ROW -->
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px">
+
+<!-- 1 HOME -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #111; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: center; align-items: center">22:20</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px">
+<div style="width: 64px; height: 64px; border-radius: 50%; background: #FF5500; display: flex; align-items: center; justify-content: center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+</div>
+<div style="font-size: 20px; font-weight: 700">OpenBot</div>
+<div style="font-size: 13px; text-align: center; line-height: 1.2">Tieni premuto SELECT<br>per parlare</div>
+</div>
+<div style="display: flex; gap: 4px; padding: 0 8px 8px">
+<div style="flex: 1; background: #DDE9FF; color: #0040A0; font-size: 11px; font-weight: 700; padding: 5px 4px; border-radius: 6px; text-align: center">Meteo?</div>
+<div style="flex: 1; background: #DDE9FF; color: #0040A0; font-size: 11px; font-weight: 700; padding: 5px 4px; border-radius: 6px; text-align: center">Agenda</div>
+</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">1 · Home</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">SELECT tieni</b> parla · <b style="color: #FF8A3D">SELECT</b> tastiera<br><b style="color: #FF8A3D">UP</b> cronologia · <b style="color: #FF8A3D">DOWN</b> suggerimenti<br><b style="color: #5FB4FF">Tap chip</b> invia domanda pronta</div>
+</div>
+</div>
+
+<!-- 2 ASCOLTO -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #FF5500; color: #fff; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 5px; height: 60px">
+<div style="width: 7px; height: 18px; background: #fff; border-radius: 4px"></div>
+<div style="width: 7px; height: 38px; background: #fff; border-radius: 4px"></div>
+<div style="width: 7px; height: 56px; background: #fff; border-radius: 4px"></div>
+<div style="width: 7px; height: 30px; background: #fff; border-radius: 4px"></div>
+<div style="width: 7px; height: 46px; background: #fff; border-radius: 4px"></div>
+<div style="width: 7px; height: 22px; background: #fff; border-radius: 4px"></div>
+<div style="width: 7px; height: 34px; background: #fff; border-radius: 4px"></div>
+</div>
+<div style="font-size: 20px; font-weight: 700">Ti ascolto…</div>
+<div style="font-size: 13px; text-align: center; line-height: 1.25; background: rgba(0,0,0,0.18); padding: 6px 8px; border-radius: 6px">“Che tempo fa domani a Ferrara”</div>
+<div style="font-size: 11px; font-weight: 700; opacity: 0.9">Rilascia per inviare</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">2 · Ascolto</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">Rilascia SELECT</b> invia<br><b style="color: #FF8A3D">BACK</b> annulla registrazione<br><b style="color: #5FB4FF">Tap schermo</b> stop e invia (mani libere)</div>
+</div>
+</div>
+
+<!-- 3 RISPOSTA -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #111; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; padding: 0 8px">
+<span>OpenBot</span><span>22:21</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 0">
+<div style="align-self: flex-end; background: #FF5500; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 7px; border-radius: 8px 8px 2px 8px; max-width: 150px">Meteo domani Ferrara?</div>
+<div style="background: #fff; border: 2px solid #111; font-size: 14px; line-height: 1.25; padding: 6px 8px; border-radius: 8px 8px 8px 2px">Domani nebbia al mattino, poi sereno. Min 1°, max 8°. Vento debole da est.</div>
+<div style="font-size: 11px; color: #555; font-weight: 700">Fonte: meteo · 1/2</div>
+</div>
+<div style="display: flex; justify-content: center; padding: 4px 0 6px">
+<div style="width: 34px; height: 4px; border-radius: 2px; background: #111"></div>
+</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">3 · Risposta</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">UP / DOWN</b> scorri · <b style="color: #FF8A3D">SELECT</b> azioni<br><b style="color: #FF8A3D">SELECT tieni</b> domanda di seguito<br><b style="color: #5FB4FF">Swipe ↑↓</b> scorri · <b style="color: #5FB4FF">Tap</b> leggi ad alta voce</div>
+</div>
+</div>
+
+<!-- 4 AZIONI -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #F4F2EA; color: #111; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 18px; background: #111; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: center; align-items: center">Azioni</div>
+<div style="display: flex; flex-direction: column">
+<div style="height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #CFCBC0; font-size: 15px; font-weight: 700">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8a5 5 0 0 1 0 8"></path></svg>Leggi ad alta voce</div>
+<div style="height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #0055AA; color: #fff; font-size: 15px; font-weight: 700">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Pin in Timeline</div>
+<div style="height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #CFCBC0; font-size: 15px; font-weight: 700">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>Promemoria</div>
+<div style="height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #CFCBC0; font-size: 15px; font-weight: 700">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>Apri sul telefono</div>
+<div style="height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 15px; font-weight: 700">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"></path></svg>Nuova chat</div>
+</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">4 · Azioni</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">UP / DOWN</b> evidenzia · <b style="color: #FF8A3D">SELECT</b> conferma<br><b style="color: #FF8A3D">BACK</b> torna alla risposta<br><b style="color: #5FB4FF">Tap riga</b> esegue subito</div>
+</div>
+</div>
+
+<!-- 5 CONFERMA -->
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center">
+<div style="position: relative; width: 252px; height: 300px">
+<div style="position: absolute; left: -7px; top: 118px; width: 9px; height: 46px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 74px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; right: -7px; top: 130px; width: 9px; height: 40px; border-radius: 3px; background: #FF8A3D"></div>
+<div style="position: absolute; right: -7px; top: 186px; width: 9px; height: 40px; border-radius: 3px; background: #6A6B70"></div>
+<div style="position: absolute; inset: 0; border-radius: 40px; background: #2A2B30; border: 2px solid #3E3F45"></div>
+<div style="position: absolute; left: 26px; top: 36px; width: 200px; height: 228px; background: #0055AA; color: #fff; font-family: 'Roboto Condensed', sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; box-sizing: border-box; text-align: center">
+<div style="width: 56px; height: 56px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0055AA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+</div>
+<div style="font-size: 20px; font-weight: 700">Aggiunto alla Timeline</div>
+<div style="font-size: 13px; line-height: 1.25">Domani 07:30<br>“Nebbia: parti 10 min prima”</div>
+<div style="font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px">SELECT · Annulla (5 s)</div>
+</div>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">5 · Conferma</div>
+<div style="font-size: 13px; line-height: 1.45; color: #C9C7C0"><b style="color: #FF8A3D">SELECT</b> annulla entro 5 s<br><b style="color: #FF8A3D">BACK</b> chiudi · vibrazione breve<br>Si chiude da sola dopo 3 s</div>
+</div>
+</div>
+
+</div>
+
+<!-- BOTTOM: CONTROL MAP -->
+<div style="display: grid; grid-template-columns: 1.15fr 1fr 0.9fr; gap: 24px">
+
+<section style="background: #1F2025; border: 1px solid #2E2F35; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; color: #FF8A3D">Mappa pulsanti (globale)</h2>
+<div style="display: grid; grid-template-columns: 96px 1fr 1fr; gap: 8px 16px; font-size: 14px; line-height: 1.35">
+<div style="font-size: 12px; color: #8C8A84; font-weight: 600">TASTO</div><div style="font-size: 12px; color: #8C8A84; font-weight: 600">PRESSIONE</div><div style="font-size: 12px; color: #8C8A84; font-weight: 600">TENUTO</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-weight: 500">BACK</div><div>Indietro / annulla</div><div>Esci da OpenBot</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-weight: 500">UP</div><div>Scorri su / cronologia</div><div>Risposte rapide preimpostate</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-weight: 500">SELECT</div><div>Menu azioni / conferma</div><div>Push-to-talk (dettatura)</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-weight: 500">DOWN</div><div>Scorri giù / pagina dopo</div><div>Leggi ad alta voce (speaker)</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #A9A7A0">Quick Launch: assegnare OpenBot a UP o DOWN tenuto dal quadrante per avviarlo direttamente in ascolto.</p>
+</section>
+
+<section style="background: #1F2025; border: 1px solid #2E2F35; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; color: #5FB4FF">Gesti touch</h2>
+<div style="display: grid; grid-template-columns: 120px 1fr; gap: 8px 16px; font-size: 14px; line-height: 1.35">
+<div style="font-weight: 600">Tap</div><div>Seleziona chip, riga o bolla</div>
+<div style="font-weight: 600">Swipe ↑ ↓</div><div>Scorre la risposta (come UP/DOWN)</div>
+<div style="font-weight: 600">Swipe →</div><div>Indietro (come BACK)</div>
+<div style="font-weight: 600">Doppio tap</div><div>Ripeti l'ultima domanda</div>
+<div style="font-weight: 600">Tocco lungo</div><div>Copia la risposta sul telefono</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #A9A7A0">Ogni gesto ha un equivalente a pulsante: l'app resta usabile senza guardare lo schermo.</p>
+</section>
+
+<section style="background: #1F2025; border: 1px solid #2E2F35; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Hardware sfruttato</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px">
+<li>Doppio microfono per la dettatura</li>
+<li>Speaker per la lettura delle risposte</li>
+<li>Vibrazione: breve = inviato, doppia = risposta pronta</li>
+<li>Retroilluminazione RGB arancio in ascolto</li>
+<li>Timeline pin e promemoria nativi</li>
+<li>Bluetooth verso l'app sul telefono (modello AI lì)</li>
+</ul>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

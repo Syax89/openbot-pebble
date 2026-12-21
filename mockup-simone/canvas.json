@@ -1,0 +1,31 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1680,
+      "h": 1240,
+      "title": "OpenBot — schermate e controlli"
+    },
+    {
+      "file": "Bots.dc.html",
+      "x": 0,
+      "y": 1360,
+      "w": 1920,
+      "h": 1300,
+      "title": "OpenBot — i Bot sul polso"
+    },
+    {
+      "file": "Characters.dc.html",
+      "x": 0,
+      "y": 2780,
+      "w": 1920,
+      "h": 1680,
+      "title": "OpenBot — personaggi e animazioni"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

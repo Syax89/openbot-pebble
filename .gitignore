@@ -1,0 +1,15 @@
+# Strumenti scaricati e codice di altri progetti
+.tools/
+upstream/
+node_modules/
+
+# File generati durante la build e le prove
+app/build/
+.lock-waf*
+test/.client-test.mjs
+tmp-verifica/
+
+# Segreti
+.env
+*.pem
+*.key
