@@ -63,10 +63,11 @@ function direction(key) {
 /*
  * options: store, socket(url) -> WebSocket, host { id, publicKey }, identity (from newIdentity),
  *          sessionId, ticket, signalUrl (checked by the caller)
- * cb(errorCode, watchKey)
+ * cb(errorCode, watchKey, step): step says how far it got, for the message to the user
  */
 function fetchHostKey(options, cb) {
   var signal = null, relay = null, done = false, connectionId = null, stage = "signal";
+  var step = "signal";
   var timer = setTimeout(function () { finish(stage === "signal" ? "host_offline" : "timeout"); }, TIMEOUT_MS);
 
   function finish(err, key) {
@@ -74,7 +75,7 @@ function fetchHostKey(options, cb) {
     done = true;
     clearTimeout(timer);
     [relay, signal].forEach(function (s) { try { if (s) s.close(); } catch (e) {} });
-    cb(err || null, key);
+    cb(err || null, key, step);
   }
   /* Any exception in a socket callback ends the attempt instead of being lost. */
   function guard(f) {
@@ -87,6 +88,7 @@ function fetchHostKey(options, cb) {
   function startSignal() {
     signal = options.socket(options.signalUrl);
     signal.onopen = guard(function () {
+      step = "hello";
       signal.send(JSON.stringify({ type: "hello", version: 1, peer: "client", token: options.ticket, teamRelay: true }));
     });
     signal.onerror = signal.onclose = function () { finish("network"); };
@@ -95,6 +97,7 @@ function fetchHostKey(options, cb) {
       var m = JSON.parse(event.data);
       if (m.type === "ready" && m.connectionId && !connectionId) {
         connectionId = m.connectionId;
+        step = "ready";
         if (!m.capabilities || m.capabilities.indexOf("team-relay-v1") < 0) return finish("relay_unavailable");
         signal.send(JSON.stringify({ type: "team-relay-request", version: 1, connectionId: connectionId }));
       } else if (m.type === "team-relay-grant" && m.connectionId === connectionId && !relay) {
@@ -108,7 +111,7 @@ function fetchHostKey(options, cb) {
   }
 
   function startRelay(grant) {
-    stage = "relay";
+    stage = step = "relay";
     var pair = null, tx = null, rx = null, clientBinding, hostBinding, unacknowledged = 0;
     var clientNonce = C.b64url(C.randomBytes(options.store, 32)), hostNonce = null, confirmed = false;
     var requestId = C.uuid4(options.store);
@@ -135,6 +138,7 @@ function fetchHostKey(options, cb) {
         }
         if (frame.type !== "auth-confirmed" || !hostNonce || frame.hostNonce !== hostNonce) return finish("host_identity");
         confirmed = true;
+        step = "setup";
         return rpc({
           version: 2, type: "request", requestId: requestId, operation: "http.request",
           payload: { method: "GET", path: "/v1/watch/setup", body: null, capabilities: ["long-capability-lists-v1"] }
@@ -156,6 +160,7 @@ function fetchHostKey(options, cb) {
     relay.onmessage = guard(function (event) {
       if (typeof event.data === "string") {
         if (event.data !== "ready" || pair) return finish("invalid");
+        step = "keys";
         pair = x25519.generateKeyPairFromSeed(C.randomBytes(options.store, 32));
         return relay.send(pair.publicKey.slice().buffer);
       }
@@ -170,6 +175,7 @@ function fetchHostKey(options, cb) {
         var keys = C.hkdf(shared, C.utf8(JSON.stringify(["openbot-team-relay-v1", connectionId, clientBinding, hostBinding])), 64);
         tx = direction(keys.subarray(0, 32));
         rx = direction(keys.subarray(32));
+        step = "identity";
         return rpc({
           version: 2, type: "auth-init", ticket: options.ticket, clientPublicKey: options.identity.publicKeyPem,
           clientNonce: clientNonce, signature: C.b64url(ed25519.sign(options.identity.secretKey, transcript("")))
