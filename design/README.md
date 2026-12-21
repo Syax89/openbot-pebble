@@ -9,4 +9,4 @@
 | [readme/](readme) | Hero, title plates and animations of the README |
 | [history/](history) | Notes of versions 1 to 4, in Italian. For reference only: do not copy rules from there |
 
-Shapes come from `tools/make-shapes.py`, the icon from `tools/make-icon.py`, the animations from `tools/make-gifs.py`.
+Bots come from `tools/make-figures.py`, other shapes from `tools/make-shapes.py`, the icon from `tools/make-icon.py`, the animations from `tools/make-gifs.py`.

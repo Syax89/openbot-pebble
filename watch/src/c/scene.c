@@ -1,5 +1,6 @@
 // Drawing and motion for the continuous scene. One timer runs only while something moves.
 #include "scene.h"
+#include "figures.h"
 #include "shapes.h"
 #include "ui_logic.h"
 
@@ -12,6 +13,7 @@
 #define RING_MS 420
 #define SWAP_MS 420
 #define PAGE_MS 380
+#define STYLE_MS 520
 #define BODY_AWAY 170
 #define LIST_Y UI_LIST_Y
 #define LIST_STEP UI_LIST_STEP
@@ -47,7 +49,8 @@ static Layer *s_layer, *s_card, *s_back, *s_ink;
 static AppTimer *s_timer;
 static time_t s_epoch;
 static int16_t s_from[P_COUNT], s_to[P_COUNT];
-static Tween s_pose, s_ring, s_page, s_pages_t, s_card_swap, s_label_swap, s_icon_swap, s_count_swap, s_slash;
+static Tween s_pose, s_ring, s_page, s_pages_t, s_card_swap, s_label_swap, s_icon_swap, s_count_swap, s_slash, s_restyle;
+static int s_style, s_style_old;
 static int s_slash_dir = 1;
 static char s_count_old[28];
 static SceneView s_view;
@@ -61,6 +64,7 @@ static GPath *s_path;
 
 static const uint8_t PASTEL[4] = {0xEB, 0xFD, 0xDE, 0xEF};  // AAAAFF, FFFF55, 55FFAA, AAFFFF
 static const uint8_t ACCENT[4] = {0xD6, 0xE4, 0xC4, 0xC6};  // 5555AA, AA5500, 005500, 0055AA
+static const uint8_t MIDTONE[4] = {0xD7, 0xF8, 0xC9, 0xCB};  // 5555FF, FFAA00, 00AA55, 00AAFF
 #define CORAL 0xFA            // FFAAAA
 #define CORAL_DARK 0xE1       // AA0055
 
@@ -175,7 +179,7 @@ static uint8_t ring_color(const uint8_t *table, int ring) {
 static bool moving(int32_t now) {
   return running(&s_pose, now) || running(&s_ring, now) || running(&s_page, now) || running(&s_pages_t, now) ||
          running(&s_card_swap, now) || running(&s_label_swap, now) || running(&s_icon_swap, now) || running(&s_count_swap, now) ||
-         running(&s_slash, now);
+         running(&s_slash, now) || running(&s_restyle, now);
 }
 
 static void place(int32_t now) {
@@ -245,24 +249,137 @@ static void draw_pill(GContext *ctx, int cx, int cy, int hw, int hh) {
   graphics_fill_rect(ctx, GRect(cx - hw, cy - hh, hw * 2, hh * 2), hw < hh ? hw : hh, GCornersAll);
 }
 
-// Two eyes; in a warning they line up as "!", in a padlock as the keyhole.
-static void draw_eyes(GContext *ctx, int cx, int cy, int r, int look, int tri, int lock, int open, int turn) {
-  if (r < 4) return;
+static uint8_t facet_color(int bot, int colour) {
+  switch (colour) {
+    case FACET_PASTEL: return PASTEL[bot];
+    case FACET_MID: return MIDTONE[bot];
+    case FACET_DARK: return ACCENT[bot];
+    case FACET_BLACK: return 0xC0;
+    default: return 0xFF;
+  }
+}
+
+// How a Bot is standing: size, lean, and how far it has turned into something else.
+typedef struct {
+  int x, y, r;
+  int32_t lean, sn, cs;
+  int into, fold, p;  // shape it is turning into (SHAPE_*, FOLD_*), and how much
+  uint8_t color;      // colour of that shape
+  int look, open;     // where the eye looks (ONE = one radius); eyelid
+  int32_t orbit;      // turn of the satellites
+} Stance;
+
+// From hundredths of the radius to the screen, with the lean.
+static GPoint stand(const Stance *s, int x, int y) {
+  int32_t tx = (x * s->cs - y * s->sn) / 64 * s->r / (TRIG_MAX_RATIO / 64), ty = (x * s->sn + y * s->cs) / 64 * s->r / (TRIG_MAX_RATIO / 64);
+  return GPoint(s->x + (tx + (tx < 0 ? -50 : 50)) / 100, s->y + (ty + (ty < 0 ? -50 : 50)) / 100);
+}
+
+// Every corner slides to its place in the other shape, so the Bot folds into it.
+static void draw_facet(GContext *ctx, const Stance *s, const int8_t *f, GColor color, int dx, int dy, int look) {
+  const int8_t *to = FOLDED[s->fold] + (f - FACETS);
+  for (int i = 0; i < f[2]; i++) {
+    int x = f[3 + i * 2], y = f[4 + i * 2] + look;
+    if (s->p > 0) {
+      x = mix(x, to[3 + i * 2], s->p);
+      y = mix(y, to[4 + i * 2], s->p);
+    }
+    GPoint q = stand(s, x, y);
+    s_points[i] = GPoint(q.x + dx, q.y + dy);
+  }
+  s_path->num_points = f[2];
+  graphics_context_set_fill_color(ctx, color);
+  gpath_draw_filled(ctx, s_path);
+  s_path->num_points = SHAPE_POINTS;
+}
+
+// The satellites of a Bot: first those behind it, later those in front.
+static void draw_satellites(GContext *ctx, const Stance *s, const int8_t *f, bool front) {
+  int32_t ts = sin_lookup(DEG_TO_TRIGANGLE(ORBIT_TILT)), tc = cos_lookup(DEG_TO_TRIGANGLE(ORBIT_TILT));
+  for (; f[2]; f += 3 + f[2] * 2) {
+    if (f[1] != FACET_SATELLITE) continue;
+    int32_t a = TRIG_MAX_ANGLE * f[3] / 120 + s->orbit;
+    int32_t ex = cos_lookup(a) * ORBIT_RX / TRIG_MAX_RATIO, ey = sin_lookup(a) * ORBIT_RY / TRIG_MAX_RATIO;
+    if ((ey >= 0) != front) continue;
+    int near = ONE - s->p;
+    GPoint q = stand(s, (ex * tc - ey * ts) / TRIG_MAX_RATIO * near / ONE, (ex * ts + ey * tc) / TRIG_MAX_RATIO * near / ONE);
+    int r = s->r * f[4] / 100 * (ONE - s->p) / ONE;
+    if (r < 1) continue;
+    graphics_context_set_fill_color(ctx, GColorBlack);
+    graphics_fill_circle(ctx, q, r);
+    graphics_context_set_fill_color(ctx, GColorWhite);
+    if (r > 2) graphics_fill_circle(ctx, q, r * 3 / 5);
+  }
+}
+
+// The capital that stands for a name, as an index in GLYPHS; -1 when it starts with something else.
+static int initial_of(const char *name) {
+  // Second byte of the accented capitals and small letters of Latin-1 in UTF-8, folded to 0x80-0x9F.
+  static const char PLAIN[] = "AAAAAAACEEEEIIIIDNOOOOO.OUUUUY..";
+  for (const uint8_t *c = (const uint8_t *)name; *c; c++) {
+    char k = *c;
+    if (*c == 0xC3 && c[1]) k = PLAIN[*++c & 0x1F];
+    if (k >= 'a' && k <= 'z') k -= 32;
+    if (k >= 'A' && k <= 'Z') return k - 'A';
+    if (k >= '0' && k <= '9') return 26 + k - '0';
+  }
+  return -1;
+}
+
+static void draw_glyph(GContext *ctx, const Stance *s, int glyph) {
+  int size = s->r * (ONE - s->p) / ONE;
+  if (size < 5) return;
+  Stance flat = *s;
+  flat.r = size;
+  int white = size / 5 | 1, black = white + (size > 20 ? 4 : 2), shade = size > 20 ? 3 : 1;
+  for (int pass = size < 11 ? 1 : 0; pass < 3; pass++) {  // shadow, edge, letter
+    if (size < 11 && pass == 2) break;                   // tiny: a plain black letter
+    graphics_context_set_stroke_color(ctx, pass == 2 ? GColorWhite : GColorBlack);
+    graphics_context_set_stroke_width(ctx, pass == 2 || size < 11 ? white : black);
+    GPoint from = GPointZero;
+    bool pen = false;
+    for (const char *c = glyph < 0 ? "2323" : GLYPHS[glyph]; *c;) {
+      if (*c == ' ') { pen = false; c++; continue; }
+      int gx = c[0] - '2', gy = c[1] - '3';
+      GPoint to = stand(&flat, gx * 21 - gy * 4, gy * 19);
+      if (pass == 0) to = GPoint(to.x + shade, to.y + shade);
+      graphics_draw_line(ctx, pen ? from : to, to);
+      from = to;
+      pen = true;
+      c += 2;
+    }
+  }
+}
+
+static void draw_figure(GContext *ctx, const Stance *s, int style, int bot, const char *name, bool shadow) {
+  if (s->r < 1) return;
+  const int8_t *all = FACETS + FIGURES[style][bot];
+  if (shadow) draw_facet(ctx, s, all, GColorBlack, 3, 4, 0);
+  if (s->p > 0) {  // the new shape opens from the middle and reaches the folded edges
+    draw_turned(ctx, s->x, s->y, s->r * s->p / ONE, s->into, s->into, 0, s->lean, (GColor){.argb = s->color});
+  }
+  draw_satellites(ctx, s, all, false);
+  for (const int8_t *f = all; f[2]; f += 3 + f[2] * 2) {
+    if (f[1] == FACET_SATELLITE) continue;
+    uint8_t c = facet_color(bot, f[0]);
+    if (s->open < ONE && style == STYLE_CYCLOPS && f[0] != FACET_PASTEL && f != all) c = f[0] == FACET_BLACK && f[1] == FACET_STILL ? 0xC0 : MIDTONE[bot];
+    draw_facet(ctx, s, f, s->p > 0 ? blend(c, s->color, s->p) : (GColor){.argb = c}, 0, 0, f[1] == FACET_LOOK ? s->look * 100 / ONE : 0);
+  }
+  draw_satellites(ctx, s, all, true);
+  if (style == STYLE_LETTERS) draw_glyph(ctx, s, initial_of(name));
+}
+
+// The "!" of a warning and the keyhole of a padlock grow as the Bot folds.
+static void draw_mark(GContext *ctx, int x, int y, int r, int tri, int lock) {
   graphics_context_set_fill_color(ctx, GColorBlack);
-  int x1 = -300, y1 = 0, w1 = 110, h1 = 175, x2 = 300, y2 = 0, w2 = 110, h2 = 175;
-  h1 = h2 = h1 * open / ONE;
-  y1 = y2 = look;
-#define TO(v, t, l) v = mix(mix(v, t, tri), l, lock)
-  TO(x1, 0, 0); TO(y1, -140, -120); TO(w1, 85, 180); TO(h1, 280, 180);
-  TO(x2, 0, 0); TO(y2, 330, 140); TO(w2, 95, 85); TO(h2, 95, 260);
-#undef TO
-  int32_t sn = sin_lookup(turn), cs = cos_lookup(turn);
-#define ROT(x, y) do { int x_ = (x * cs - y * sn) / TRIG_MAX_RATIO; y = (x * sn + y * cs) / TRIG_MAX_RATIO; x = x_; } while (0)
-  ROT(x1, y1);
-  ROT(x2, y2);
-#undef ROT
-  draw_pill(ctx, cx + x1 * r / ONE, cy + y1 * r / ONE, (w1 * r + 512) / ONE, (h1 * r + 512) / ONE);
-  draw_pill(ctx, cx + x2 * r / ONE, cy + y2 * r / ONE, (w2 * r + 512) / ONE, (h2 * r + 512) / ONE);
+  if (tri > ONE / 3) {
+    draw_pill(ctx, x, y - 140 * r / ONE, 85 * r / ONE, 280 * r / ONE * tri / ONE);
+    draw_pill(ctx, x, y + 330 * r / ONE, 95 * r / ONE, 95 * r / ONE * tri / ONE);
+  }
+  if (lock > ONE / 3) {
+    draw_pill(ctx, x, y - 120 * r / ONE, 180 * r / ONE * lock / ONE, 180 * r / ONE * lock / ONE);
+    draw_pill(ctx, x, y + 140 * r / ONE, 85 * r / ONE, 260 * r / ONE * lock / ONE);
+  }
 }
 
 static void text(GContext *ctx, const char *t, const char *font, GRect r, GTextAlignment al, GColor c) {
@@ -371,22 +488,23 @@ static void draw_names(GContext *ctx, const int *p, int ring) {
     int x = p[P_NX] - w / 2 * (ONE - p[P_NLEFT]) / ONE - 12;
     int y = mix(p[P_NY] + 3, LIST_Y - p[P_PH] / 2, p[P_LIST]);
     int kick = sin_lookup(TRIG_MAX_ANGLE / 2 * frac / ONE) * 10 / TRIG_MAX_RATIO;
-    draw_plate(ctx, mix(x, p[P_PX], p[P_LIST]) - kick, y, mix(w + 24, p[P_PW], p[P_LIST]) + kick * 2, p[P_PH], 7, 2, GColorBlack);
+    int tall = p[P_LIST] > 0 ? 0 : kick * 4 / 5;  // room for both names while they change over
+    draw_plate(ctx, mix(x, p[P_PX], p[P_LIST]) - kick, y - tall, mix(w + 24, p[P_PW], p[P_LIST]) + kick * 2, p[P_PH] + tall * 2, 7, 2, GColorBlack);
   }
   for (int k = first; k <= last; k++) {
     int rel = k * ONE - ring, d = rel < 0 ? -rel : rel;
     bool real = n <= 1 ? k == s_ring.to / ONE : true;
-    if (!real || (p[P_LIST] == 0 && d >= ONE) || (p[P_LIST] > 0 && (k < 0 || k >= (n > 0 ? n : 1)))) continue;
+    if (!real || (p[P_LIST] == 0 && d >= ONE * 5 / 8) || (p[P_LIST] > 0 && (k < 0 || k >= (n > 0 ? n : 1)))) continue;
     const char *name = scene_bot_name(wrap(k, n));
     int w = text_w(name, FONT_KEY_GOTHIC_24_BOLD, p[P_NMAX]);
     int x = p[P_NX] - w / 2 * (ONE - p[P_NLEFT]) / ONE;
-    int y = p[P_NY] + rel * 38 / ONE;
+    int y = p[P_NY] + rel * 24 / ONE;
     if (p[P_LIST] > 0) {
       if (d >= ONE / 2) { x = W + 10; y = LIST_Y - 17 + rel * LIST_STEP / ONE; }
       x = mix(x, 66, p[P_LIST]);
       y = mix(y, LIST_Y - 17 + rel * LIST_STEP / ONE, p[P_LIST]);
     }
-    // White on its black plate; a name rolling off the plate is white on white, so it needs no mask.
+    // White, and always on its black plate: a name leaves before it would cross the Bot.
     text(ctx, name, FONT_KEY_GOTHIC_24_BOLD, GRect(x, y, w + 2, 30), GTextAlignmentLeft,
          p[P_LIST] > 0 && d >= ONE / 2 ? GColorDarkGray : GColorWhite);
   }
@@ -454,7 +572,11 @@ static void draw(Layer *layer, GContext *ctx) {
   }
 
   // Bots, far ones first so the current one is on top.
-  int blink = s_view.working && now % 2800 < 140 ? ONE / 8 : ONE;
+  int blink = s_view.working && now % 2800 < 140 ? 0 : ONE;
+  int restyle = running(&s_restyle, now) ? ease(progress(&s_restyle, now)) : ONE;
+  int style = restyle < ONE / 2 ? s_style_old : s_style;
+  int32_t orbit = -ring * (TRIG_MAX_ANGLE / 3) / ONE + (go_p < ONE ? ease(go_p) * (TRIG_MAX_ANGLE / 2) / ONE : 0);
+  if (s_view.working) orbit += (now % 3600) * (TRIG_MAX_ANGLE / 36) / 100;
   for (int pass = 1; pass >= 0; pass--) {
     for (int k = first; k <= last; k++) {
       int rel = k * ONE - ring, d = rel < 0 ? -rel : rel;
@@ -464,28 +586,45 @@ static void draw(Layer *layer, GContext *ctx) {
       if (n <= 1 && d > 0 && p[P_ARROW] == 0) continue;
       if (k < 0 || k >= (n > 0 ? n : 1)) r = r * (ONE - p[P_LIST]) / ONE;  // the list does not go round
       int b = scene_bot_shape(wrap(k, n));
-      if (pass == 0) {
-        if (p[P_LOCK] > 0) {
-          int up = r * 3 / 4 * p[P_LOCK] / ONE;
-          graphics_context_set_stroke_color(ctx, accent);
-          graphics_context_set_stroke_width(ctx, 5);
-          graphics_draw_arc(ctx, GRect(x - r / 2, y - r / 3 - up, r, r), GOvalScaleModeFitCircle, DEG_TO_TRIGANGLE(270), DEG_TO_TRIGANGLE(450));
-          graphics_draw_line(ctx, GPoint(x - r / 2 + 2, y + r / 6 - up), GPoint(x - r / 2 + 2, y));
-          graphics_draw_line(ctx, GPoint(x + r / 2 - 3, y + r / 6 - up), GPoint(x + r / 2 - 3, y));
-        }
-        int target = p[P_LOCK] > 0 ? SHAPE_SQUARE : SHAPE_TRI_UP;
-        int turn = p[P_LOCK] > 0 ? p[P_LOCK] : p[P_TRI];
-        int lean = DEG_TO_TRIGANGLE(wobble + rel * 40 / ONE);
-        if (r > 16) draw_turned(ctx, x + 3, y + 4, r, b, target, turn, lean, GColorBlack);
-        draw_turned(ctx, x, y, r, b, target, turn, lean, blend(PASTEL[b], CORAL, p[P_TRI]));
-        draw_eyes(ctx, x, y, r, (s_ring.to - ring) / 5, p[P_TRI], p[P_LOCK], blink, lean);
-      } else {
-        int a = d < ONE ? 0 : p[P_ARROW];
-        int lean = d < ONE ? DEG_TO_TRIGANGLE(rel * 40 / ONE) : 0;
-        draw_turned(ctx, x, y, r, b, rel < 0 ? SHAPE_TRI_UP : SHAPE_TRI_DOWN, a, lean,
-                   blend(PASTEL[b], accent.argb, a));
-        if (a < ONE / 2) draw_eyes(ctx, x, y, r * (ONE - a) / ONE, 0, 0, 0, ONE, lean);
+      int lean = d < ONE ? DEG_TO_TRIGANGLE((pass == 0 ? wobble : 0) + rel * 40 / ONE) : 0;
+      Stance s = {.x = x, .y = y, .r = r, .lean = lean, .sn = sin_lookup(lean), .cs = cos_lookup(lean), .open = blink, .orbit = orbit};
+      s.look = (s_ring.to - ring) / 5;
+      if (s.look > 160) s.look = 160;
+      if (s.look < -160) s.look = -160;
+      if (pass == 0 && p[P_LOCK] > 0) {
+        int up = r * 3 / 4 * p[P_LOCK] / ONE;
+        graphics_context_set_stroke_color(ctx, accent);
+        graphics_context_set_stroke_width(ctx, 5);
+        graphics_draw_arc(ctx, GRect(x - r / 2, y - r / 3 - up, r, r), GOvalScaleModeFitCircle, DEG_TO_TRIGANGLE(270), DEG_TO_TRIGANGLE(450));
+        graphics_draw_line(ctx, GPoint(x - r / 2 + 2, y + r / 6 - up), GPoint(x - r / 2 + 2, y));
+        graphics_draw_line(ctx, GPoint(x + r / 2 - 3, y + r / 6 - up), GPoint(x + r / 2 - 3, y));
+        s.into = SHAPE_SQUARE;
+        s.fold = FOLD_SQUARE;
+        s.p = p[P_LOCK];
+        s.color = PASTEL[b];
+      } else if (pass == 0 && p[P_TRI] > 0) {
+        s.into = SHAPE_TRI_UP;
+        s.fold = FOLD_TRI_UP;
+        s.p = p[P_TRI];
+        s.color = CORAL;
+      } else if (pass == 1 && d >= ONE && p[P_ARROW] > 0) {
+        s.into = rel < 0 ? SHAPE_TRI_UP : SHAPE_TRI_DOWN;
+        s.fold = rel < 0 ? FOLD_TRI_UP : FOLD_TRI_DOWN;
+        s.p = p[P_ARROW];
+        s.color = accent.argb;
+      } else if (restyle < ONE) {  // a new style: fold into a disc, unfold as the new figure
+        s.into = SHAPE_CIRCLE;
+        s.fold = FOLD_CIRCLE;
+        s.p = restyle < ONE / 2 ? restyle * 2 : (ONE - restyle) * 2;
+        s.color = PASTEL[b];
       }
+      if (s.p >= ONE) {
+        if (r > 16) draw_turned(ctx, x + 3, y + 4, r, s.into, s.into, 0, lean, GColorBlack);
+        draw_turned(ctx, x, y, r, s.into, s.into, 0, lean, (GColor){.argb = s.color});
+      } else {
+        draw_figure(ctx, &s, style, b, scene_bot_name(wrap(k, n)), r > 16);
+      }
+      if (pass == 0) draw_mark(ctx, x, y, r, p[P_TRI], p[P_LOCK]);
     }
   }
 
@@ -701,6 +840,14 @@ void scene_ring_to(int index, int direction) {
   if (direction < 0 && step > 0) step -= n;
   if (step) go(&s_ring, (here + step) * ONE, RING_MS, now);
   wake();
+}
+
+void scene_style(int style, bool animate) {
+  if (style < 0 || style >= STYLE_COUNT || style == s_style) return;
+  s_style_old = s_style;
+  s_style = style;
+  s_restyle = (Tween){.t0 = now_ms(), .ms = animate && s_ready ? STYLE_MS : 0};
+  if (animate && s_ready) wake();
 }
 
 void scene_ring_reset(int index) {

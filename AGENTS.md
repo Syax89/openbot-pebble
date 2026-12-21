@@ -13,19 +13,20 @@ Wink is a Pebble Time 2 app (C) with a phone part (JavaScript) for the agents of
 | To change | Go to |
 |---|---|
 | Drawing, positions, motion | `watch/src/c/scene.c` |
+| The Bots, in any style | `tools/make-figures.py` |
 | State, buttons, touch, messages | `watch/src/c/main.c` |
 | Which button or tap does what | `watch/src/c/ui_logic.h`, then `test/ui-test.c` and `docs/controls.md` |
 | Conversation, texts from the phone | `phone/src/index.js` |
 | Account, relay, encryption | `phone/src/client.js`, `host-key.js`, `crypto.js` |
 | Settings page | `phone/src/config-page.js` |
 
-Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `watch/src/c/shapes.h` (`tools/make-shapes.py`), `menu-icon.png` (`tools/make-icon.py`), `THIRD_PARTY.txt` (`tools/make-notices.js`, after any change of dependencies).
+Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `watch/src/c/figures.h` and `phone/src/figures.js` (`tools/make-figures.py`), `watch/src/c/shapes.h` (`tools/make-shapes.py`), `menu-icon.png` (`tools/make-icon.py`), `THIRD_PARTY.txt` (`tools/make-notices.js`, after any change of dependencies).
 
 ## Design rules
 
 - Data moves, it does not disappear. A new element needs a place on **every** screen in `pose_for`.
 - White ground. Only the colours in the design system. Nothing behind the text of an answer.
-- Original drawings only. No characters, logos or artwork from games, brands or OpenBot.
+- Original drawings only, and never two eyes on a plain rounded shape. No characters, logos or artwork from games, brands or OpenBot.
 - Every touch gesture has a button that does the same.
 
 ## Code rules
@@ -49,7 +50,7 @@ Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `wa
 
 1. `phone/build.sh`, `test/run.sh`, and `test/signal-key.sh` if you touched `phone/src`.
 2. Look at the change in the emulator (`tools/demo/run.sh`), also halfway through a transition.
-3. Check one Bot, two Bots, a long name and an answer of many pages.
+3. Check all five styles (`tools/demo/run.sh en 3`), one Bot, two Bots, a long name and an answer of many pages.
 4. Update the documents that the change makes untrue.
 5. Report plainly what you tested and what you did not. The emulator is not the watch: colour, smoothness, battery and touch need a real one.
 

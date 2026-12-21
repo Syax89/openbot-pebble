@@ -39,13 +39,17 @@ check(["api", "signal", "signal1", "signal-us"].every(function (h) {
     XMLHttpRequest: function () { this.open = this.setRequestHeader = this.abort = function () {}; this.send = function (b) { sent.push(b); }; },
     Pebble: { addEventListener: function (n, f) { on[n] = f; }, sendAppMessage: function () {}, openURL: function (u) { opened = u; } }
   });
-  var error = "", bundle = fs.readFileSync(path.join(root, "watch/src/pkjs/index.js"), "utf8");
+  var error = "", style = [], bundle = fs.readFileSync(path.join(root, "watch/src/pkjs/index.js"), "utf8");
   try {
     vm.runInContext(bundle, bare);
     on.ready({});
     on.showConfiguration({});
     on.configmessage({ data: { action: "start", email: "a@b.c", seed: Array(97).join("5") }, respond: function () {} });
+    on.configmessage({ data: { action: "settings", style: 3 }, respond: function (r) { style.push(r.state.style); } });
+    on.configmessage({ data: { action: "settings", light: 20 }, respond: function (r) { style.push(r.state.style, r.state.light); } });
+    on.configmessage({ data: { action: "settings", style: 9 }, respond: function (r) { style.push(r.state.style); } });
   } catch (e) { error = String(e); }
+  check(style.join() === "3,3,20,3", "the style is kept, and a wrong one is ignored");
   check(bundle.indexOf(fs.readFileSync(path.join(root, "THIRD_PARTY.txt"), "utf8").trim()) > 0, "the bundle carries the libraries' notices");
   check(!error && opened.indexOf("Anmelden") > 0 && sent.length === 1, "the bundle starts in a bare context, in the phone's language" + (error && ": " + error));
 })();

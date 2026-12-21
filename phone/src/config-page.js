@@ -68,6 +68,41 @@ var TEXT = {
     "Alles bereit: Drücke auf der Uhr SELECT und sprich. Hoch und Runter wechseln den Bot, SELECT gedrückt halten öffnet die Liste. In Antworten blättern Hoch und Runter, BACK geht zurück.",
     "Tout est prêt : reviens à la montre, appuie sur SELECT et parle. Haut et Bas changent de Bot ; garde SELECT appuyé pour la liste. Dans les réponses, Haut et Bas tournent les pages et BACK revient en arrière.",
     "Todo listo: vuelve al reloj, pulsa SELECT y habla. Arriba y Abajo cambian de Bot; mantén pulsado SELECT para ver la lista. En las respuestas, Arriba y Abajo pasan las páginas y BACK vuelve atrás."],
+  style: ["Stile dei Bot",
+    "Bot style",
+    "Stil der Bots",
+    "Style des Bots",
+    "Estilo de los Bots"],
+  styleHelp: ["Tocca quello che ti piace: cambia subito anche sull'orologio.",
+    "Tap the one you like: the watch changes at once.",
+    "Tippe auf deinen Favoriten: Die Uhr wechselt sofort.",
+    "Touche celui qui te plaît : la montre change aussitôt.",
+    "Toca el que te guste: el reloj cambia al momento."],
+  s0: ["Origami",
+    "Origami",
+    "Origami",
+    "Origami",
+    "Origami"],
+  s1: ["Iniziali",
+    "Initials",
+    "Initialen",
+    "Initiales",
+    "Iniciales"],
+  s2: ["Ciclopi",
+    "Cyclops",
+    "Zyklopen",
+    "Cyclopes",
+    "Cíclopes"],
+  s3: ["Sigilli",
+    "Emblems",
+    "Embleme",
+    "Emblèmes",
+    "Emblemas"],
+  s4: ["Orbite",
+    "Orbits",
+    "Orbits",
+    "Orbites",
+    "Órbitas"],
   light: ["Luce", "Backlight",
     "Beleuchtung",
     "Éclairage",
@@ -153,6 +188,40 @@ var SCRIPT_TEXT = {
     "Cerrar sesión"]
 };
 
+var FIGURES = require("./figures");
+var INKS = [["#a9a6ff", "#ffe94f", "#62f2ae", "#8cf3ff"], ["#5a55f5", "#ffab1a", "#12a866", "#1fa8f5"], ["#4d4aa8", "#a85a00", "#0b5a38", "#0a559c"]];
+
+/* One Bot as SVG, from the same figures the watch draws (tools/make-figures.py). */
+function figure(style, bot) {
+  var facets = FIGURES.styles[style][bot], out = "", moons = ["", ""], o = FIGURES.orbit, i;
+  function color(c) { return c < 3 ? INKS[c][bot] : c === 3 ? "#000" : "#fff"; }
+  function points(f) { return f.slice(2).join(" "); }
+  for (i = 0; i < facets.length; i++) {
+    if (facets[i][1] === 2) {
+      var a = facets[i][2] / 60 * Math.PI, t = o.tilt / 180 * Math.PI, x = o.rx * Math.cos(a), y = o.ry * Math.sin(a);
+      moons[y < 0 ? 0 : 1] += '<circle cx="' + Math.round(x * Math.cos(t) - y * Math.sin(t)) + '" cy="' + Math.round(x * Math.sin(t) + y * Math.cos(t)) + '" r="16" fill="#fff" stroke="#000" stroke-width="9"/>';
+    } else out += '<polygon points="' + points(facets[i]) + '" fill="' + color(facets[i][0]) + '"/>';
+  }
+  out = '<polygon points="' + points(facets[0]) + '" transform="translate(9 12)"/>' + moons[0] + out + moons[1];
+  if (style === 1) {
+    var d = FIGURES.glyphs["NPRH".charAt(bot)].split(" ").map(function (stroke) {
+      return "M" + stroke.match(/../g).map(function (p) { var gx = p.charAt(0) - 2, gy = p.charAt(1) - 3; return (gx * 21 - gy * 4) + " " + gy * 19; }).join("L");
+    }).join("");
+    out += '<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#000"><path d="' + d + '" stroke-width="31" transform="translate(8 8)"/><path d="' + d + '" stroke-width="31"/><path d="' + d + '" stroke="#fff" stroke-width="19"/></g>';
+  }
+  return '<svg viewBox="-122 -122 250 250" aria-hidden="true">' + out + "</svg>";
+}
+
+function styleCards(w) {
+  var html = "", s, b;
+  for (s = 0; s < FIGURES.styles.length; s++) {
+    html += '<button class="st" role="radio" data-s="' + s + '"><b>' + w("s" + s) + "</b><span>";
+    for (b = 0; b < 4; b++) html += figure(s, b);
+    html += "</span></button>";
+  }
+  return '<div id="styles" role="radiogroup" aria-label="' + w("style") + '">' + html + "</div>";
+}
+
 function page(state) {
   var n = ORDER.indexOf(state.lang), words = {}, k;
   if (n < 0) n = 1;
@@ -170,6 +239,10 @@ function page(state) {
     "input,select,button{box-sizing:border-box;width:100%;border-radius:0;border:3px solid #000;padding:13px;margin-top:12px;font:inherit;background:#fff;color:#000}" +
     "button{background:#a9a6ff;font-weight:700;box-shadow:5px 5px 0 #000}" +
     "button.q{background:#fff;font-weight:400;box-shadow:none}" +
+    ".st{display:block;text-align:left;background:#fff;box-shadow:none;padding:0 0 8px;transition:transform .15s}" +
+    ".st b{display:inline-block;margin:-3px 0 4px -3px;padding:3px 16px;background:#fff;color:#000;border:3px solid #000;font-size:15px}" +
+    ".st span{display:flex;padding:0 10px}.st svg{width:25%;height:auto}" +
+    ".st[aria-checked=true]{box-shadow:6px 6px 0 #000;transform:translate(-3px,-3px)}.st[aria-checked=true] b{background:#000;color:#fff}" +
     "button:disabled{opacity:.45}#msg{margin-top:20px;min-height:1.4em;font-weight:700;color:#a4003f}" +
     "#why{font-weight:700;color:#a4003f}" +
     ".hide{display:none}" +
@@ -180,6 +253,7 @@ function page(state) {
     '<div id="s2" class="hide"><input id="code" placeholder="' + w("code") + '" autocomplete="one-time-code" autocapitalize="off" autocorrect="off">' +
     '<button id="enter">' + w("enter") + '</button><button id="back" class="q">' + w("back") + "</button></div></div>" +
     '<div id="in" class="hide"><p id="who"></p><p>' + w("help") + "</p>" +
+    "<h2>" + w("style") + "</h2><p>" + w("styleHelp") + "</p>" + styleCards(w) +
     "<h2>" + w("light") + "</h2><p>" + w("lightHelp") + "</p>" +
     '<select id="light"><option value="0">' + w("l0") + '</option><option value="20">' + w("l20") + "</option>" +
     '<option value="60">' + w("l60") + '</option><option value="180">' + w("l180") + "</option></select>" +
@@ -193,6 +267,7 @@ function page(state) {
     "var live=!!(window.Pebble&&window.Pebble.sendMessage);" +
     "function $(i){return document.getElementById(i)}" +
     "function show(i,v){$(i).className=v?'':'hide'}" +
+    "function each(f){var n=document.querySelectorAll('.st');for(var i=0;i<n.length;i++)f(n[i])}" +
     "function seed(){var a=new Uint8Array(48),s='',i;window.crypto.getRandomValues(a);" +
     "for(i=0;i<a.length;i++)s+=(a[i]<16?'0':'')+a[i].toString(16);return s}" +
     "function say(t){$('msg').textContent=t||''}" +
@@ -200,7 +275,7 @@ function page(state) {
     "var outArmed=false;" +
     "function render(){outArmed=false;$('logout').textContent=W.logout;show('in',S.signedIn&&S.hasKey);show('out',!S.signedIn);show('s1',S.step!=='code');show('s2',S.step==='code');" +
     "show('key',S.signedIn&&!S.hasKey);$('logout2').textContent=W.logout;$('why').textContent=S.why||'';" +
-    "$('light').value=String(S.light);$('who').textContent=S.email?W.as+S.email:W.inside;say(S.message)}" +
+    "$('light').value=String(S.light);each(function(b){b.setAttribute('aria-checked',String(+b.getAttribute('data-s')===S.style))});$('who').textContent=S.email?W.as+S.email:W.inside;say(S.message)}" +
     /* Only the key leaves the page, even if the whole file was pasted. null = not a key. */
     "function key(){var v=$('hostkey').value,m;if(!v.trim())return '';m=/(^|[^A-Za-z0-9_-])(B[A-Za-z0-9_-]{86})(?![A-Za-z0-9_-])/.exec(v);if(!m){say(W.badKey);return null}return m[2]}" +
     "function act(m){m.seed=seed();" +
@@ -216,6 +291,7 @@ function page(state) {
     "$('enter').onclick=function(){var c=$('code').value.trim();if(!c){say(W.needCode);return}act({action:'verify',code:c})};" +
     "$('back').onclick=function(){act({action:'reset'})};" +
     "$('light').onchange=function(){act({action:'settings',light:parseInt($('light').value,10)})};" +
+    "each(function(b){b.onclick=function(){S.style=+b.getAttribute('data-s');render();act({action:'settings',style:S.style})}});" +
     "function out(e){if(!outArmed){outArmed=true;e.target.textContent=W.again;return}act({action:'logout'})}$('logout').onclick=$('logout2').onclick=out;" +
     "$('done').onclick=function(){location.href=RET+encodeURIComponent(JSON.stringify({action:'done'}))};" +
     "render();" +
