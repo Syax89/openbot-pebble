@@ -14,7 +14,7 @@ const out = join(dir, "client.cjs");
 await build({
   entryPoints: ["../phone/src/client.js"], bundle: true, platform: "browser", format: "iife", globalName: "OB", outfile: out,
   define: { __AUTH_URL__: JSON.stringify(`http://127.0.0.1:${PORT}`), __TEST_BUILD__: "true", __HOST_WATCH_KEY__: '""' },
-  logLevel: "error",
+  logLevel: "error", target: "es2015", minify: true, banner: { js: readFileSync("../phone/src/start.js", "utf8") },  // as in phone/build.sh
 });
 
 class XHR {

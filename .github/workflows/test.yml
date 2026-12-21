@@ -1,0 +1,42 @@
+# Builds and tests every proposal. It has no access to the store.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the Pebble SDK
+        run: |
+          pip install pebble-tool==5.5.0
+          pebble sdk install 4.44 < /dev/null
+      - name: Build
+        run: |
+          npm ci --prefix phone
+          node tools/make-notices.js
+          phone/build.sh
+      - name: Test
+        run: test/run.sh --quick
+      - name: Generated files are up to date
+        run: git diff --exit-code --stat -- watch/src/pkjs/index.js THIRD_PARTY.txt

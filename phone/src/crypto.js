@@ -2,7 +2,19 @@
  * Primitives for the OpenBot watch relay (ECDSA/ECDH P-256, HKDF-SHA256, AES-256-GCM).
  * Pure JS: PebbleKit JS on iOS is a bare JavaScriptCore context, with no WebCrypto.
  */
-var EC = require("elliptic").ec;
+function utf8(str) {
+  var s = unescape(encodeURIComponent(str));
+  var out = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+/* The curves need a TextEncoder as soon as they load, and JavaScriptCore on iOS has none. No "var": it must be the global one. */
+if (typeof TextEncoder === "undefined") {
+  TextEncoder = function () {};
+  TextEncoder.prototype.encode = utf8;
+}
+var p256 = require("@noble/curves/nist").p256;
 var AES = require("@stablelib/aes").AES;
 var GCM = require("@stablelib/gcm").GCM;
 var sha256lib = require("@stablelib/sha256");
@@ -10,14 +22,6 @@ var hmac = require("@stablelib/hmac").hmac;
 var HKDF = require("@stablelib/hkdf").HKDF;
 
 var SHA256 = sha256lib.SHA256;
-var curve = new EC("p256");
-
-function utf8(str) {
-  var s = unescape(encodeURIComponent(str));
-  var out = new Uint8Array(s.length);
-  for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out;
-}
 
 function fromUtf8(bytes) {
   var s = "";
@@ -131,29 +135,22 @@ function uuid4(store) {
 function newKeyPair(store) {
   for (;;) {
     var d = randomBytes(store, 32);
-    var key = curve.keyFromPrivate(hex(d), "hex");
-    var priv = key.getPrivate();
-    if (!priv.isZero() && priv.cmp(curve.n) < 0) {
-      return { privateKey: hex(d), publicKey: b64url(new Uint8Array(key.getPublic(false, "array"))) };
-    }
+    if (p256.utils.isValidPrivateKey(d)) return { privateKey: hex(d), publicKey: b64url(p256.getPublicKey(d, false)) };
   }
 }
 
 /* ECDSA P-256 / SHA-256, IEEE P1363 (r||s, 64 bytes). The nonce is deterministic (RFC 6979). */
 function sign(privateKeyHex, message) {
-  var sig = curve.keyFromPrivate(privateKeyHex, "hex").sign(Array.prototype.slice.call(sha256(utf8(message))));
-  return b64url(new Uint8Array(sig.r.toArray("be", 32).concat(sig.s.toArray("be", 32))));
+  return b64url(p256.sign(sha256(utf8(message)), unhex(privateKeyHex), { lowS: false }).toCompactRawBytes());
 }
 
 /* The same envelope as OpenBot's sealHostGrant (packages/contracts/src/host-grant.ts). */
 function seal(store, recipientKey, info, aad, plaintext) {
   var raw = unb64url(recipientKey);
   if (raw.length !== 65 || raw[0] !== 4) throw new Error("invalid_host_key");
-  var recipient = curve.keyFromPublic(Array.prototype.slice.call(raw));
-  if (!recipient.validate().result) throw new Error("invalid_host_key");
+  if (!validPublicKey(recipientKey)) throw new Error("invalid_host_key");
   var pair = newKeyPair(store);
-  var ephemeral = curve.keyFromPrivate(pair.privateKey, "hex");
-  var shared = new Uint8Array(ephemeral.derive(recipient.getPublic()).toArray("be", 32));
+  var shared = p256.getSharedSecret(unhex(pair.privateKey), raw, true).slice(1);  /* the x coordinate */
   var epk = unb64url(pair.publicKey);
   var key = new HKDF(SHA256, shared, epk, utf8(info)).expand(32);
   var iv = randomBytes(store, 12);
@@ -173,7 +170,9 @@ function openReply(responseKey, requestId, sealed) {
 function validPublicKey(text) {
   try {
     var raw = unb64url(text);
-    return raw.length === 65 && raw[0] === 4 && curve.keyFromPublic(Array.prototype.slice.call(raw)).validate().result === true;
+    if (raw.length !== 65 || raw[0] !== 4) return false;
+    p256.ProjectivePoint.fromHex(raw).assertValidity();
+    return true;
   } catch (e) {
     return false;
   }

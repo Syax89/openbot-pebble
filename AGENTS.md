@@ -19,7 +19,7 @@ Wink is a Pebble Time 2 app (C) with a phone part (JavaScript) for the agents of
 | Account, relay, encryption | `phone/src/client.js`, `host-key.js`, `crypto.js` |
 | Settings page | `phone/src/config-page.js` |
 
-Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `watch/src/c/shapes.h` (`tools/make-shapes.py`), `menu-icon.png` (`tools/make-icon.py`).
+Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `watch/src/c/shapes.h` (`tools/make-shapes.py`), `menu-icon.png` (`tools/make-icon.py`), `THIRD_PARTY.txt` (`tools/make-notices.js`, after any change of dependencies).
 
 ## Design rules
 

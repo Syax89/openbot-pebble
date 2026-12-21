@@ -1,0 +1,25 @@
+name: Something does not work
+description: Wink stops, shows an error or looks wrong
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Wink is for **openbot.run** only. Never paste emails, sign-in codes, keys or private messages here.
+        For a security problem use *Security > Report a vulnerability* instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If the settings page shows a red message, copy it with the words in square brackets.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Wink version, placeholder: 5.5.2 }
+    validations: { required: true }
+  - type: dropdown
+    id: phone
+    attributes: { label: Phone, options: [iPhone, Android] }
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes: { label: Photo or steps to see it again }
