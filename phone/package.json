@@ -1,0 +1,21 @@
+{
+  "name": "wink-phone",
+  "version": "5.4.0",
+  "description": "Phone side of Wink (PebbleKit JS)",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "dependencies": {
+    "@stablelib/aes": "1.0.1",
+    "@stablelib/chacha20poly1305": "1.0.1",
+    "@stablelib/ed25519": "1.0.3",
+    "@stablelib/gcm": "1.0.2",
+    "@stablelib/hkdf": "1.0.1",
+    "@stablelib/hmac": "1.0.1",
+    "@stablelib/sha256": "1.0.1",
+    "@stablelib/x25519": "1.0.3",
+    "elliptic": "6.6.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  },
+  "private": true
+}

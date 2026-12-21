@@ -1,0 +1,62 @@
+{
+ "change-bot": {
+  "cuts": [
+   [
+    0.9,
+    7.6
+   ]
+  ],
+  "ground": "#FFE94F",
+  "slash": "#A9A6FF"
+ },
+ "list": {
+  "cuts": [
+   [
+    8.08,
+    14.5
+   ]
+  ],
+  "ground": "#62F2AE",
+  "slash": "#8CF3FF"
+ },
+ "ask": {
+  "cuts": [
+   [
+    27.720000000000002,
+    33.75
+   ]
+  ],
+  "ground": "#A9A6FF",
+  "slash": "#FFE94F"
+ },
+ "read": {
+  "cuts": [
+   [
+    35.45,
+    41.769999999999996
+   ]
+  ],
+  "ground": "#8CF3FF",
+  "slash": "#FFA3A8"
+ },
+ "error": {
+  "cuts": [
+   [
+    54.18,
+    58.2
+   ]
+  ],
+  "ground": "#FFA3A8",
+  "slash": "#FFE94F"
+ },
+ "sign-in": {
+  "cuts": [
+   [
+    70.71,
+    76.72
+   ]
+  ],
+  "ground": "#62F2AE",
+  "slash": "#A9A6FF"
+ }
+}

@@ -1,0 +1,66 @@
+# Design system
+
+Screen: 200 × 228 pixels, 64 colours (each channel is 00, 55, AA or FF). The code is `watch/src/c/scene.c`.
+
+## Principles
+
+1. **One scene.** There are no pages to swap. Every element has a place on every screen and travels there.
+2. **White ground, flat colour, hard black.** No gradients, no outlines around everything, no grey boxes.
+3. **Slanted, never crooked.** Plates lean right by 7 to 9 px. Text itself is always straight.
+4. **Reading comes first.** Slashes pass *under* text and shapes. Answers are black on white, with nothing behind them.
+5. **Still when nothing happens.** No idle animation, except while waiting.
+
+## Colour
+
+| Use | Shape | Pastel | Dark |
+|---|---|---|---|
+| Bot 0 | square | `#AAAAFF` | `#5555AA` |
+| Bot 1 | diamond | `#FFFF55` | `#AA5500` |
+| Bot 2 | circle | `#55FFAA` | `#005500` |
+| Bot 3 | capsule | `#AAFFFF` | `#0055AA` |
+| Error | triangle | `#FFAAAA` | `#AA0055` |
+
+- Text is black, `#555555`, or white on black. Pastels never carry white text.
+- The shard behind a Bot has the colour of the *next* Bot.
+- When the Bot changes, its colour passes through white. Blending lilac and yellow directly gives grey.
+
+**Ink.** One palette step is 33%, too much for "a little stronger". So one pixel in four (two for the palest, the capsule) takes the next stronger colour: about 10% more to the eye. This is `draw_ink`, the last layer.
+
+For print and web, where all colours exist: lilac `#A9A6FF`, yellow `#FFE94F`, mint `#62F2AE`, sky `#8CF3FF`, coral `#FFA3A8`, black, white.
+
+## Shapes
+
+- Each shape is 48 radii around a centre, so any shape can turn into any other. Add new ones in `tools/make-shapes.py`.
+- Bots have two eyes. In an error the eyes line up as «!», in the padlock as the keyhole.
+- The shard has eight straight spikes of uneven length. Even spikes look like a flower.
+- Shadows are solid black, 3 to 4 px down and right.
+
+## Type
+
+System fonts only: Gothic 24 Bold for names, Gothic 24 for answers, Gothic 18 Bold for cards and counters, Gothic 18 for the state line. In print: Inter, heavy and italic on black plates.
+
+## Where things live
+
+| Element | Home | List | Waiting | Answer | Error / sign-in |
+|---|---|---|---|---|---|
+| Bot | large, on a shard | on the black row | top, shard turning | small, in the header | becomes triangle / padlock |
+| Neighbours | by UP and DOWN | rows | off the edge | become page arrows | arrows, if needed |
+| Name | black plate | plate becomes the row | black plate | header | leaves through the top |
+| Card | "Talk" | line under the row | the question | reading bar | the action |
+| Three marks | menu | menu | hopping | into the bar | behind the Bot |
+| Counter | Bot 1/4 | Bot 1/4 | off the edge | page 1/3 | page, if needed |
+| SELECT shard | microphone | off the edge | off the edge | microphone | retry / back / list |
+
+## Motion
+
+| What | Time | Curve |
+|---|---|---|
+| Change of screen | 600 ms | overshoots a little and snaps back; groups start one after the other |
+| Change of Bot | 420 ms | ease out |
+| Page | 380 ms | ease in and out, the text scrolls the whole way |
+| Words in a card | 420 ms | the old ones leave upwards, the new ones follow |
+| Slashes | 620 ms | five bands, from the right going deeper, from the left coming back |
+
+- A new command never waits: motion restarts from wherever things are.
+- Only positions overshoot. Sizes and text never do.
+- The timer stops when nothing moves. While waiting it ticks every 66 ms.

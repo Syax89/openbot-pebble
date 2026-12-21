@@ -2,11 +2,11 @@
 
 | Campo | Valore |
 |---|---|
-| File | `dist/Wink-5.3.0.pbw` |
+| File | `dist/Wink-5.4.0.pbw` |
 | Nome | Wink for OpenBot |
 | Categoria | Tools & Utilities |
 | Sito | https://openbot.run/ |
-| Codice sorgente | lasciare vuoto finché il repository è privato |
+| Codice sorgente | l'indirizzo del repository, se è pubblico |
 | Icone | `icon-80.png`, `icon-144.png` |
 | Banner (emery) | `banner.png` |
 | Schermate (emery) | i cinque file `emery_*` in ordine |
@@ -22,15 +22,11 @@ Wink works with OpenBot from https://openbot.run (github.com/openbot-hub/openbot
 Wink is an independent, unofficial app. It is not made or endorsed by the makers of OpenBot.
 
 YOU NEED
-- Your own OpenBot server, always on, and an OpenBot account
-- Access to that server's files: setup is for people comfortable with a terminal
 - Pebble Time 2
+- An OpenBot account and your own OpenBot server, up to date and switched on
 
 SETUP
-1. In OpenBot's data folder (~/.config/OpenBot on Linux) open openbot-watch-relay-key-v1.json. Copy only the publicKey value: it starts with B.
-2. OpenBot must keep its watch channel open. It already does if you use OpenBot on an Apple Watch or Wear OS. If not, on Linux run this command, then restart OpenBot:
-printf '{"version":1,"wantedUntil":%s}' $(( ($(date +%s)+31536000)*1000 )) > ~/.config/OpenBot/openbot-watch-relay-v1.json
-3. In the Pebble app open Wink's settings, paste the key and sign in with your OpenBot email and code.
+Open Wink's settings in the Pebble app and sign in with your OpenBot email and the code you receive. Wink gets your server's encryption key by itself.
 
 CONTROLS
 - SELECT: talk. Hold it for the list of Bots
@@ -52,14 +48,11 @@ Wink funziona con OpenBot di https://openbot.run (github.com/openbot-hub/openbot
 Wink è un'app indipendente e non ufficiale, non realizzata né approvata da chi sviluppa OpenBot.
 
 COSA SERVE
-- Un tuo server OpenBot sempre acceso e un account OpenBot
-- Accesso ai file del server: la configurazione è per chi sa usare un terminale
 - Pebble Time 2
+- Un account OpenBot e il tuo server OpenBot, aggiornato e acceso
 
 CONFIGURAZIONE
-1. Nella cartella dati di OpenBot (~/.config/OpenBot su Linux) apri openbot-watch-relay-key-v1.json. Copia solo il valore di publicKey: inizia con B.
-2. OpenBot deve tenere aperto il canale orologio. Lo fa già se usi OpenBot su Apple Watch o Wear OS. Altrimenti, su Linux, esegui il comando del punto 2 in inglese e riavvia OpenBot.
-3. Nell'app Pebble apri le impostazioni di Wink, incolla la chiave ed entra con email e codice di OpenBot.
+Apri le impostazioni di Wink nell'app Pebble ed entra con la tua email di OpenBot e il codice che ricevi. Wink riceve da solo la chiave del tuo server.
 
 PRIVACY
 I messaggi vanno dal telefono al tuo server, cifrati da capo a capo, passando dai server di OpenBot. La voce diventa testo con il servizio di dettatura del Pebble. Chi ha fatto Wink non riceve nulla. L'accesso resta sul telefono, non cifrato: se lo perdi, togli «Pebble Time 2» dai dispositivi collegati in OpenBot.

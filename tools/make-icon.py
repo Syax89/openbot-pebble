@@ -86,9 +86,9 @@ def big(size, tile=True):
 
 
 if __name__ == "__main__":
-    small().save(os.path.join(root, "app/resources/images/menu-icon.png"))
-    folder = os.path.join(root, "design-v5/icona")
+    small().save(os.path.join(root, "watch/resources/images/menu-icon.png"))
+    folder = os.path.join(root, "design/icon")
     os.makedirs(folder, exist_ok=True)
     for size in (80, 144, 512):
-        big(size).convert("RGB").save(os.path.join(folder, "icona-%d.png" % size))
-    big(512, tile=False).save(os.path.join(folder, "icona-512-trasparente.png"))
+        big(size).convert("RGB").save(os.path.join(folder, "icon-%d.png" % size))
+    big(512, tile=False).save(os.path.join(folder, "icon-512-transparent.png"))

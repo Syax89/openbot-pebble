@@ -1,6 +1,6 @@
 /* End-to-end: PKJS client (the code that ships) against OpenBot's official crypto and decoders. */
 import { startMock } from "./mock-server";
-import { build } from "../js/node_modules/esbuild/lib/main.js";
+import { build } from "../phone/node_modules/esbuild/lib/main.js";
 import { createRequire } from "node:module";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ const mock = await startMock(PORT, { thinkMs: 500 });
 const dir = mkdtempSync(join(tmpdir(), "pebble-openbot-test-"));
 const out = join(dir, "client.cjs");
 await build({
-  entryPoints: ["../js/src/client.js"], bundle: true, platform: "browser", format: "iife", globalName: "OB", outfile: out,
+  entryPoints: ["../phone/src/client.js"], bundle: true, platform: "browser", format: "iife", globalName: "OB", outfile: out,
   define: { __AUTH_URL__: JSON.stringify(`http://127.0.0.1:${PORT}`), __TEST_BUILD__: "true", __HOST_WATCH_KEY__: '""' },
   logLevel: "error",
 });

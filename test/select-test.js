@@ -15,7 +15,7 @@ Module._load = function (name, ...rest) {
   if (name === "./crypto") return { uuid4: () => "u", addEntropy() {} };
   return real.call(this, name, ...rest);
 };
-require(path.join(__dirname, "../js/src/index.js"));
+require(path.join(__dirname, "../phone/src/index.js"));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const watch = (p) => on.appmessage({ payload: p });
 const reset = () => { sent.length = 0; refreshes = 0; sends = []; };

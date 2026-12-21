@@ -4,7 +4,7 @@ upstream/
 node_modules/
 
 # File generati durante la build e le prove
-app/build/
+watch/build/
 .lock-waf*
 test/.client-test.mjs
 tmp-verifica/
@@ -13,3 +13,10 @@ tmp-verifica/
 .env
 *.pem
 *.key
+
+# Builds: only the public package is committed
+dist/*
+!dist/Wink-*.pbw
+!dist/Wink-*.pbw.sha256
+dist/*-personal.pbw
+dist/*-test.pbw

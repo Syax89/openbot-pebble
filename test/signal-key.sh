@@ -7,7 +7,7 @@ up=${OPENBOT_DIR:-$(cd .. && pwd)/upstream/openbot}
 out=$(mktemp -d)
 script="$up/scripts/_wink-signal-key.ts"
 trap 'rm -rf "$out" "$script"' EXIT
-../js/node_modules/.bin/esbuild ../js/src/client.js --bundle --platform=browser --format=iife --global-name=OB --log-level=error \
+../phone/node_modules/.bin/esbuild ../phone/src/client.js --bundle --platform=browser --format=iife --global-name=OB --log-level=error \
   '--define:__AUTH_URL__="http://account.test"' --define:__TEST_BUILD__=true '--define:__HOST_WATCH_KEY__=""' --outfile="$out/client.js"
 # Right after the first "Signal is ready" the test takes over and exits.
 awk -v f="$PWD/signal-key.ts" '{print} /await waitForReady\(/ && !d {while ((getline line < f) > 0) print line; d=1}' "$up/scripts/signal-security-e2e.ts" > "$script"
