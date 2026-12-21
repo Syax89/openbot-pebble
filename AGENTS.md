@@ -30,7 +30,7 @@ Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `wa
 
 ## Code rules
 
-- Every text exists in English and Italian: `T(it, en)` in C, `t(it, en)` in JavaScript. The `STATUS` words sent to the watch are codes: do not translate them.
+- Every text exists in five languages, in this order: `T(it, en, de, fr, es)` in C, `t(it, en, de, fr, es)` in JavaScript, `[it, en, de, fr, es]` in the settings page. `test/lang-test.js` checks it. On the watch use only Latin-1 letters (no œ), and look at long words in the emulator: `tools/demo/run.sh de`. The `STATUS` words sent to the watch are codes: do not translate them.
 - Keep the enums and message keys of `main.c`, `index.js` and `watch/package.json` in step.
 - PebbleKit JS on iOS has no `crypto`, `TextEncoder` or `Buffer`. Write plain ES5-style code, with no template literals.
 - Changing Bot stays local: no request while someone is scrolling, and every command carries the Bot's `ID`.

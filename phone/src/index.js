@@ -19,11 +19,13 @@ var AGENT_LIST_LIMIT = 20;
 
 /* Italian phone, Italian app; English for everyone else. STATUS words stay Italian on the wire: they are
    codes that main.c knows and translates (status_text). */
-var IT = /^it/i.test(typeof navigator !== "undefined" && navigator.language || "");
-function t(it, en) { return IT ? it : en; }
+/* The phone's language if Wink speaks it, else English. The watch gets the position: same order as LANGS in main.c. */
+var LANGS = ["en", "it", "de", "fr", "es"];
+var LANG = Math.max(0, LANGS.indexOf(String(typeof navigator !== "undefined" && navigator.language || "").substr(0, 2).toLowerCase()));
+function t(it, en, de, fr, es) { return [en, it, de, fr, es][LANG]; }
 
 var store = localStorage;
-var client = OB.createClient(store, function () { return new XMLHttpRequest(); }, IT ? "it" : "en",
+var client = OB.createClient(store, function () { return new XMLHttpRequest(); }, LANGS[LANG],
   typeof WebSocket === "function" || typeof WebSocket === "object" ? function (url) { return new WebSocket(url); } : null);
 
 var SETTINGS_KEY = "openbot.settings";
@@ -42,7 +44,7 @@ function loadSettings() {
 
 function sendSettings() {
   var s = loadSettings();
-  toWatch({ LIGHT: s.light, LANG: IT ? 1 : 0 });
+  toWatch({ LIGHT: s.light, LANG: LANG });
 }
 
 var agents = [];
@@ -126,7 +128,10 @@ function watchText(text) {
   var bytes = 0, i = 0;
   for (; i < s.length; i++) {
     bytes += s.charCodeAt(i) < 0x80 ? 1 : 2;
-    if (bytes > TEXT_BYTES_LIMIT) return s.substr(0, i) + "...\n" + t("(continua su OpenBot)", "(more in OpenBot)");
+    if (bytes > TEXT_BYTES_LIMIT) return s.substr(0, i) + "...\n" + t("(continua su OpenBot)", "(more in OpenBot)",
+    "(weiter in OpenBot)",
+    "(la suite dans OpenBot)",
+    "(sigue en OpenBot)");
   }
   return s;
 }
@@ -148,35 +153,89 @@ function show(state, status, text) {
 }
 
 var LOGIN_HELP = t("Apri le impostazioni di Wink nell'app Pebble, accedi e premi Ricontrolla.",
-  "Open Wink's settings in the Pebble app, sign in, then press Check again.");
+  "Open Wink's settings in the Pebble app, sign in, then press Check again.",
+    "Öffne Wink in der App Pebble, geh in die Einstellungen, melde dich an und drücke Erneut prüfen.",
+    "Ouvre les réglages de Wink dans l'app Pebble, connecte-toi, puis appuie sur Vérifier.",
+    "Abre los ajustes de Wink en la app Pebble, inicia sesión y pulsa Comprobar.");
 var KEY_HELP = t("Manca la chiave del server. Apri le impostazioni di Wink, poi premi Ricontrolla.",
-  "Server key missing. Open Wink's settings, then press Check again.");
+  "Server key missing. Open Wink's settings, then press Check again.",
+    "Der Serverschlüssel fehlt. Öffne die Einstellungen von Wink und drücke dann Erneut prüfen.",
+    "Il manque la clé du serveur. Ouvre les réglages de Wink, puis appuie sur Vérifier.",
+    "Falta la clave del servidor. Abre los ajustes de Wink y pulsa Comprobar.");
 var ERRORS = {
   signed_out: LOGIN_HELP,
   session_ended: LOGIN_HELP,
   no_key: KEY_HELP,
-  network: t("Niente internet.", "No internet."),
-  host_offline: t("Server non risponde.", "Server not responding."),
-  waking: t("Server in avvio.", "Server starting up."),
-  timeout: t("OpenBot non risponde.", "OpenBot not responding."),
-  rate_limited: t("Troppe richieste. Attendi.", "Too many requests. Wait a bit."),
-  clock: t("L'ora dell'orologio o del telefono non è giusta.", "The time on your phone is wrong."),
-  forbidden: t("Accesso non consentito.", "Access denied."),
-  no_server: t("Server non trovato.", "Server not found."),
+  network: t("Niente internet.", "No internet.",
+    "Kein Internet.",
+    "Pas d'internet.",
+    "Sin internet."),
+  host_offline: t("Server non risponde.", "Server not responding.",
+    "Server antwortet nicht.",
+    "Le serveur ne répond pas.",
+    "El servidor no responde."),
+  waking: t("Server in avvio.", "Server starting up.",
+    "Server startet gerade.",
+    "Le serveur démarre.",
+    "El servidor se está iniciando."),
+  timeout: t("OpenBot non risponde.", "OpenBot not responding.",
+    "OpenBot antwortet nicht.",
+    "OpenBot ne répond pas.",
+    "OpenBot no responde."),
+  rate_limited: t("Troppe richieste. Attendi.", "Too many requests. Wait a bit.",
+    "Zu viele Anfragen. Warte kurz.",
+    "Trop de demandes. Attends un peu.",
+    "Demasiadas peticiones. Espera un poco."),
+  clock: t("L'ora dell'orologio o del telefono non è giusta.", "The time on your phone is wrong.",
+    "Die Uhrzeit auf deinem Telefon stimmt nicht.",
+    "L'heure de ton téléphone n'est pas juste.",
+    "La hora de tu teléfono no es correcta."),
+  forbidden: t("Accesso non consentito.", "Access denied.",
+    "Zugriff verweigert.",
+    "Accès refusé.",
+    "Acceso denegado."),
+  no_server: t("Server non trovato.", "Server not found.",
+    "Server nicht gefunden.",
+    "Serveur introuvable.",
+    "Servidor no encontrado."),
   no_entropy: LOGIN_HELP,
   /* The server answers 400 when it cannot open a request: nearly always the wrong key. */
-  relay: t("Il server non accetta la richiesta. Controlla la chiave del server.", "The server refused the request. Check the server key."),
-  invalid: t("Risposta non valida.", "Invalid reply.")
+  relay: t("Il server non accetta la richiesta. Controlla la chiave del server.", "The server refused the request. Check the server key.",
+    "Der Server hat die Anfrage abgelehnt. Prüfe den Serverschlüssel.",
+    "Le serveur a refusé la demande. Vérifie la clé du serveur.",
+    "El servidor ha rechazado la petición. Revisa la clave del servidor."),
+  invalid: t("Risposta non valida.", "Invalid reply.",
+    "Ungültige Antwort.",
+    "Réponse non valide.",
+    "Respuesta no válida.")
 };
 var NO_BOTS = t("Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.",
-  "No Bots found.\nCreate one in OpenBot, then press Check again.");
-var BOT_GONE = t("Quel Bot non c'è più.\nScegline un altro dalla lista.", "That Bot is gone.\nPick another one from the list.");
-var NO_TEXT = t("(Risposta senza testo: guardala su OpenBot.)", "(Answer without text: see it in OpenBot.)");
-var NOT_SENT = t("Non inviato.\n", "Not sent.\n");
+  "No Bots found.\nCreate one in OpenBot, then press Check again.",
+    "Keine Bots gefunden.\nErstelle einen in OpenBot und drücke dann Erneut prüfen.",
+    "Aucun Bot trouvé.\nCrées-en un dans OpenBot, puis appuie sur Vérifier.",
+    "No hay ningún Bot.\nCrea uno en OpenBot y pulsa Comprobar.");
+var BOT_GONE = t("Quel Bot non c'è più.\nScegline un altro dalla lista.", "That Bot is gone.\nPick another one from the list.",
+    "Diesen Bot gibt es nicht mehr.\nWähle einen anderen aus der Liste.",
+    "Ce Bot n'existe plus.\nChoisis-en un autre dans la liste.",
+    "Ese Bot ya no está.\nElige otro de la lista.");
+var NO_TEXT = t("(Risposta senza testo: guardala su OpenBot.)", "(Answer without text: see it in OpenBot.)",
+    "(Antwort ohne Text: Sieh sie dir in OpenBot an.)",
+    "(Réponse sans texte : regarde-la dans OpenBot.)",
+    "(Respuesta sin texto: mírala en OpenBot.)");
+var NOT_SENT = t("Non inviato.\n", "Not sent.\n",
+    "Nicht gesendet.\n",
+    "Non envoyé.\n",
+    "No enviado.\n");
 
 function errorText(err) {
-  if (err.code === "command") return err.message || t("OpenBot ha rifiutato il messaggio.", "OpenBot refused the message.");
-  return ERRORS[err.code] || t("OpenBot ha risposto con un errore (", "OpenBot replied with an error (") + (err.status || err.code) + ").";
+  if (err.code === "command") return err.message || t("OpenBot ha rifiutato il messaggio.", "OpenBot refused the message.",
+    "OpenBot hat die Nachricht abgelehnt.",
+    "OpenBot a refusé le message.",
+    "OpenBot ha rechazado el mensaje.");
+  return ERRORS[err.code] || t("OpenBot ha risposto con un errore (", "OpenBot replied with an error (",
+    "OpenBot meldet einen Fehler (",
+    "OpenBot a répondu par une erreur (",
+    "OpenBot ha respondido con un error (") + (err.status || err.code) + ").";
 }
 
 /* Signed in and with a server key? If not, say what is missing. */
@@ -257,10 +316,19 @@ function askingText(wait) {
   if (wait && wait.kind === "question" && wait.questions && wait.questions.length) {
     var q = wait.questions[0], t = q.question || q.header || "";
     if (q.options && q.options.length) t += "\n- " + q.options.join("\n- ");
-    return watchText(t + "\n\n" + t("(Rispondi da OpenBot sul telefono.)", "(Answer in OpenBot on your phone.)"));
+    return watchText(t + "\n\n" + t("(Rispondi da OpenBot sul telefono.)", "(Answer in OpenBot on your phone.)",
+    "(Antworte in OpenBot auf dem Telefon.)",
+    "(Réponds dans OpenBot sur ton téléphone.)",
+    "(Responde en OpenBot en tu teléfono.)"));
   }
-  if (wait && wait.kind === "approval") return t("Ti chiede un'approvazione. Aprila da OpenBot sul telefono.", "Needs your approval. Open OpenBot on your phone.");
-  return t("Ha bisogno di te. Apri OpenBot sul telefono.", "Needs you. Open OpenBot on your phone.");
+  if (wait && wait.kind === "approval") return t("Ti chiede un'approvazione. Aprila da OpenBot sul telefono.", "Needs your approval. Open OpenBot on your phone.",
+    "Braucht deine Freigabe. Öffne OpenBot auf dem Telefon.",
+    "A besoin de ton accord. Ouvre OpenBot sur ton téléphone.",
+    "Necesita tu aprobación. Abre OpenBot en tu teléfono.");
+  return t("Ha bisogno di te. Apri OpenBot sul telefono.", "Needs you. Open OpenBot on your phone.",
+    "Braucht dich. Öffne OpenBot auf dem Telefon.",
+    "A besoin de toi. Ouvre OpenBot sur ton téléphone.",
+    "Te necesita. Abre OpenBot en tu teléfono.");
 }
 
 /* ---- conversation ---- */
@@ -346,7 +414,10 @@ function peek() {
 function say(text) {
   stopPolling();
   var mine = generation;
-  var said = t("Tu: ", "You: ") + watchText(text);
+  var said = t("Tu: ", "You: ",
+    "Du: ",
+    "Toi : ",
+    "Tú: ") + watchText(text);
   if (!ready()) return;
   show(STATE.BUSY, "Invio", said);
   client.refresh(function (err, before) {
@@ -369,7 +440,10 @@ function say(text) {
         /* No automatic retry: after a timeout the server may have got the message already, and
            sending it twice could repeat an action. The user decides. */
         var unsure = err2.code === "network" || err2.code === "timeout";
-        if (unsure) return show(STATE.ERROR, "Torna al Bot", t("Forse non inviato.\nControlla su OpenBot prima di riprovare.\n\n", "Maybe not sent.\nCheck in OpenBot before trying again.\n\n") + errorText(err2));
+        if (unsure) return show(STATE.ERROR, "Torna al Bot", t("Forse non inviato.\nControlla su OpenBot prima di riprovare.\n\n", "Maybe not sent.\nCheck in OpenBot before trying again.\n\n",
+    "Vielleicht nicht gesendet.\nSieh in OpenBot nach, bevor du es nochmal versuchst.\n\n",
+    "Peut-être pas envoyé.\nVérifie dans OpenBot avant de réessayer.\n\n",
+    "Puede que no se haya enviado.\nMira en OpenBot antes de reintentar.\n\n") + errorText(err2));
         return show(STATE.ERROR, "Riprova", NOT_SENT + errorText(err2));
       }
       watchReply(mine, { reply: base.reply, updatedAt: base.updatedAt }, Date.now(), false, said);
@@ -437,7 +511,10 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
       /* Keep listening a little after a reply: agents often send a second message. */
       if (settledAt && now - settledAt > 90000) return;
       if (now - since > 15 * 60000) {
-        if (shownReply === null && !quiet) show(STATE.READY, "Premi per parlare", t("Ci sta mettendo un po'. Riapri l'app più tardi: trovi qui la risposta.", "This is taking a while. Open the app later: the answer will be here."));
+        if (shownReply === null && !quiet) show(STATE.READY, "Premi per parlare", t("Ci sta mettendo un po'. Riapri l'app più tardi: trovi qui la risposta.", "This is taking a while. Open the app later: the answer will be here.",
+    "Das dauert etwas. Öffne die App später: Die Antwort steht dann hier.",
+    "Ça prend du temps. Rouvre l'app plus tard : la réponse sera ici.",
+    "Está tardando. Abre la app más tarde: la respuesta estará aquí."));
         return;
       }
       later();
@@ -459,36 +536,81 @@ function pageState() {
   var signedIn = !!client.creds();
   var st = loadSettings();
   var hasKey = !!client.hostKey();
-  return { it: IT, why: signedIn && !hasKey ? keyReason() : "", signedIn: signedIn, hasKey: hasKey, light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
+  return { lang: LANGS[LANG], why: signedIn && !hasKey ? keyReason() : "", signedIn: signedIn, hasKey: hasKey, light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
 }
 
 var LOGIN_ERRORS = {
-  invalid_email: t("Questa email non sembra giusta.", "That email doesn't look right."),
-  invalid_sign_in_code: t("Codice sbagliato. Riprova.", "Wrong code. Try again."),
-  sign_in_code_expired: t("Il codice è scaduto. Ricomincia.", "The code expired. Start over."),
-  too_many_code_attempts: t("Troppi tentativi. Ricomincia tra qualche minuto.", "Too many attempts. Start over in a few minutes."),
-  code_recently_sent: t("Ti ho appena mandato un codice. Aspetta un minuto.", "A code was just sent. Wait a minute."),
-  company_sign_in_required: t("Questa email entra con l'accesso aziendale, che qui non è supportato.", "This email uses company sign-in, which isn't supported here."),
-  rate_limited: t("Troppi tentativi. Aspetta qualche minuto.", "Too many attempts. Wait a few minutes.")
+  invalid_email: t("Questa email non sembra giusta.", "That email doesn't look right.",
+    "Diese E-Mail-Adresse sieht nicht richtig aus.",
+    "Cette adresse e-mail ne semble pas correcte.",
+    "Ese correo no parece correcto."),
+  invalid_sign_in_code: t("Codice sbagliato. Riprova.", "Wrong code. Try again.",
+    "Falscher Code. Versuche es nochmal.",
+    "Code incorrect. Réessaie.",
+    "Código incorrecto. Inténtalo de nuevo."),
+  sign_in_code_expired: t("Il codice è scaduto. Ricomincia.", "The code expired. Start over.",
+    "Der Code ist abgelaufen. Fang neu an.",
+    "Le code a expiré. Recommence.",
+    "El código ha caducado. Empieza de nuevo."),
+  too_many_code_attempts: t("Troppi tentativi. Ricomincia tra qualche minuto.", "Too many attempts. Start over in a few minutes.",
+    "Zu viele Versuche. Fang in ein paar Minuten neu an.",
+    "Trop de tentatives. Recommence dans quelques minutes.",
+    "Demasiados intentos. Empieza de nuevo en unos minutos."),
+  code_recently_sent: t("Ti ho appena mandato un codice. Aspetta un minuto.", "A code was just sent. Wait a minute.",
+    "Gerade wurde ein Code gesendet. Warte eine Minute.",
+    "Un code vient d'être envoyé. Attends une minute.",
+    "Se acaba de enviar un código. Espera un minuto."),
+  company_sign_in_required: t("Questa email entra con l'accesso aziendale, che qui non è supportato.", "This email uses company sign-in, which isn't supported here.",
+    "Diese E-Mail-Adresse nutzt die Firmenanmeldung. Die wird hier nicht unterstützt.",
+    "Cette adresse utilise la connexion d'entreprise, qui n'est pas prise en charge ici.",
+    "Este correo usa el acceso de empresa, que aquí no es compatible."),
+  rate_limited: t("Troppi tentativi. Aspetta qualche minuto.", "Too many attempts. Wait a few minutes.",
+    "Zu viele Versuche. Warte ein paar Minuten.",
+    "Trop de tentatives. Attends quelques minutes.",
+    "Demasiados intentos. Espera unos minutos.")
 };
 /* Signed in, but no server gave us its key. */
 var KEY_REASONS = {
-  host_offline: t("Accesso fatto, ma il tuo server OpenBot è spento. Accendilo, poi esci e rientra.", "Signed in, but your OpenBot server is off. Turn it on, then sign out and in again."),
-  timeout: t("Accesso fatto, ma il server non ha risposto in tempo. Esci e rientra per riprovare.", "Signed in, but the server took too long. Sign out and in again to retry."),
-  network: t("Accesso fatto, ma il collegamento è caduto. Esci e rientra per riprovare.", "Signed in, but the connection dropped. Sign out and in again to retry."),
-  relay_unavailable: t("Accesso fatto, ma questo server non accetta il collegamento automatico. Aggiorna OpenBot o scrivi la chiave a mano.", "Signed in, but this server doesn't accept the automatic connection. Update OpenBot or type the key."),
-  server_too_old: t("Accesso fatto, ma la tua versione di OpenBot non supporta gli orologi. Aggiornala.", "Signed in, but your OpenBot version doesn't support watches. Update it."),
-  host_identity: t("Accesso fatto, ma non sono riuscito a verificare l'identità del server: mi sono fermato.", "Signed in, but the server's identity could not be verified, so I stopped.")
+  host_offline: t("Accesso fatto, ma il tuo server OpenBot è spento. Accendilo, poi esci e rientra.", "Signed in, but your OpenBot server is off. Turn it on, then sign out and in again.",
+    "Angemeldet, aber dein OpenBot-Server ist aus. Schalte ihn ein, melde dich ab und wieder an.",
+    "Connexion réussie, mais ton serveur OpenBot est éteint. Allume-le, puis déconnecte-toi et reconnecte-toi.",
+    "Sesión iniciada, pero tu servidor OpenBot está apagado. Enciéndelo, cierra la sesión y vuelve a entrar."),
+  timeout: t("Accesso fatto, ma il server non ha risposto in tempo. Esci e rientra per riprovare.", "Signed in, but the server took too long. Sign out and in again to retry.",
+    "Angemeldet, aber der Server hat zu lange gebraucht. Melde dich ab und wieder an, um es nochmal zu versuchen.",
+    "Connexion réussie, mais le serveur a mis trop de temps. Déconnecte-toi et reconnecte-toi pour réessayer.",
+    "Sesión iniciada, pero el servidor ha tardado demasiado. Cierra la sesión y vuelve a entrar para reintentar."),
+  network: t("Accesso fatto, ma il collegamento è caduto. Esci e rientra per riprovare.", "Signed in, but the connection dropped. Sign out and in again to retry.",
+    "Angemeldet, aber die Verbindung ist abgebrochen. Melde dich ab und wieder an, um es nochmal zu versuchen.",
+    "Connexion réussie, mais la liaison a été coupée. Déconnecte-toi et reconnecte-toi pour réessayer.",
+    "Sesión iniciada, pero se ha cortado la conexión. Cierra la sesión y vuelve a entrar para reintentar."),
+  relay_unavailable: t("Accesso fatto, ma questo server non accetta il collegamento automatico. Aggiorna OpenBot o scrivi la chiave a mano.", "Signed in, but this server doesn't accept the automatic connection. Update OpenBot or type the key.",
+    "Angemeldet, aber dieser Server nimmt die automatische Verbindung nicht an. Aktualisiere OpenBot oder gib den Schlüssel ein.",
+    "Connexion réussie, mais ce serveur n'accepte pas la liaison automatique. Mets OpenBot à jour ou saisis la clé.",
+    "Sesión iniciada, pero este servidor no acepta la conexión automática. Actualiza OpenBot o escribe la clave."),
+  server_too_old: t("Accesso fatto, ma la tua versione di OpenBot non supporta gli orologi. Aggiornala.", "Signed in, but your OpenBot version doesn't support watches. Update it.",
+    "Angemeldet, aber deine OpenBot-Version unterstützt keine Uhren. Aktualisiere sie.",
+    "Connexion réussie, mais ta version d'OpenBot ne prend pas en charge les montres. Mets-la à jour.",
+    "Sesión iniciada, pero tu versión de OpenBot no es compatible con relojes. Actualízala."),
+  host_identity: t("Accesso fatto, ma non sono riuscito a verificare l'identità del server: mi sono fermato.", "Signed in, but the server's identity could not be verified, so I stopped.",
+    "Angemeldet, aber die Identität des Servers ließ sich nicht prüfen. Deshalb habe ich abgebrochen.",
+    "Connexion réussie, mais je n'ai pas pu vérifier l'identité du serveur : je me suis arrêté.",
+    "Sesión iniciada, pero no he podido verificar la identidad del servidor y me he detenido.")
 };
 /* Kept until the key arrives, so the reason is still there when the page is opened again. */
 function keyReason() {
   var parts = (store.getItem(KEY_REASON) || "").split("|"), code = parts[0];
   if (!code) return "";
-  return (KEY_REASONS[code] || t("Accesso fatto, ma la chiave del server non è arrivata.", "Signed in, but the server key didn't arrive.")) +
+  return (KEY_REASONS[code] || t("Accesso fatto, ma la chiave del server non è arrivata.", "Signed in, but the server key didn't arrive.",
+    "Angemeldet, aber der Serverschlüssel ist nicht angekommen.",
+    "Connexion réussie, mais la clé du serveur n'est pas arrivée.",
+    "Sesión iniciada, pero la clave del servidor no ha llegado.")) +
     " [" + code + (parts[1] ? " / " + parts[1] : "") + "]";
 }
 var BAD_KEY = t("Questa non è una chiave valida. Copiala tutta: inizia con B ed è lunga 87 caratteri.",
-  "That isn't a valid key. Copy all of it: it starts with B and is 87 characters long.");
+  "That isn't a valid key. Copy all of it: it starts with B and is 87 characters long.",
+    "Das ist kein gültiger Schlüssel. Kopiere ihn ganz: Er beginnt mit B und hat 87 Zeichen.",
+    "Cette clé n'est pas valide. Copie-la en entier : elle commence par B et compte 87 caractères.",
+    "Esa clave no es válida. Cópiala entera: empieza por B y tiene 87 caracteres.");
 
 function loginError(err) {
   return LOGIN_ERRORS[err.code] || errorText(err);
@@ -505,7 +627,10 @@ function configAction(m, done) {
   }
   if (m.action === "key") {
     if (client.creds()) hello();
-    notice = t("Chiave salvata.", "Key saved.");
+    notice = t("Chiave salvata.", "Key saved.",
+    "Schlüssel gespeichert.",
+    "Clé enregistrée.",
+    "Clave guardada.");
     return done();
   }
   if (m.action === "start" && typeof m.email === "string") {
@@ -514,7 +639,10 @@ function configAction(m, done) {
       if (err) notice = loginError(err);
       else {
         store.setItem(LOGIN_KEY, JSON.stringify({ email: email, challengeId: challengeId }));
-        notice = t("Codice inviato: guarda la posta.", "Code sent: check your mail.");
+        notice = t("Codice inviato: guarda la posta.", "Code sent: check your mail.",
+    "Code gesendet: Sieh in deine E-Mails.",
+    "Code envoyé : regarde tes e-mails.",
+    "Código enviado: mira tu correo.");
       }
       done();
     });
@@ -536,7 +664,10 @@ function configAction(m, done) {
     if (LIGHT_CHOICES.indexOf(m.light) >= 0) cur.light = m.light;
     store.setItem(SETTINGS_KEY, JSON.stringify(cur));
     sendSettings();
-    notice = t("Salvato.", "Saved.");
+    notice = t("Salvato.", "Saved.",
+    "Gespeichert.",
+    "Enregistré.",
+    "Guardado.");
     return done();
   }
   if (m.action === "reset" || m.action === "logout") {
@@ -549,7 +680,10 @@ function configAction(m, done) {
       agent = null;
       store.removeItem(AGENT_KEY);
       showError({ code: "signed_out" });
-      notice = t("Sei uscito da questo orologio. L'accesso resta valido sui server OpenBot finché non fai un nuovo accesso da qui o togli «Pebble Time 2» dai dispositivi collegati in OpenBot.", "Signed out on this watch. The session stays valid on OpenBot's servers until you sign in here again or remove \"Pebble Time 2\" from the linked devices in OpenBot.");
+      notice = t("Sei uscito da questo orologio. L'accesso resta valido sui server OpenBot finché non fai un nuovo accesso da qui o togli «Pebble Time 2» dai dispositivi collegati in OpenBot.", "Signed out on this watch. The session stays valid on OpenBot's servers until you sign in here again or remove \"Pebble Time 2\" from the linked devices in OpenBot.",
+    "Auf dieser Uhr abgemeldet. Bei OpenBot bleibt die Sitzung gültig, bis du dich hier wieder anmeldest oder „Pebble Time 2“ in OpenBot aus den verknüpften Geräten entfernst.",
+    "Déconnecté sur cette montre. La session reste valide sur les serveurs d'OpenBot jusqu'à ta prochaine connexion ici, ou jusqu'à ce que tu retires « Pebble Time 2 » des appareils associés dans OpenBot.",
+    "Sesión cerrada en este reloj. En los servidores de OpenBot sigue siendo válida hasta que vuelvas a entrar aquí o quites «Pebble Time 2» de los dispositivos vinculados en OpenBot.");
     }
     store.removeItem(LOGIN_KEY);
   }
@@ -597,7 +731,13 @@ Pebble.addEventListener("webviewclosed", function (e) {
     }
     var login = loginState();
     show(STATE.SETUP, "Serve l'accesso", login.challengeId
-      ? (notice || t("Codice inviato.", "Code sent.")) + t("\nRiapri le impostazioni e scrivi il codice.", "\nOpen the settings again and type the code.")
+      ? (notice || t("Codice inviato.", "Code sent.",
+    "Code gesendet.",
+    "Code envoyé.",
+    "Código enviado.")) + t("\nRiapri le impostazioni e scrivi il codice.", "\nOpen the settings again and type the code.",
+    "\nÖffne die Einstellungen wieder und gib den Code ein.",
+    "\nRouvre les réglages et saisis le code.",
+    "\nVuelve a abrir los ajustes y escribe el código.")
       : notice || ERRORS.signed_out);
   });
 });
