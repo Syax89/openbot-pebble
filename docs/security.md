@@ -39,9 +39,11 @@ PebbleKit JS on iOS has no secure random generator. The seed comes from the sett
 
 ## What stays on the phone
 
-The watch session token, its signing key, the servers' public keys, the last answer seen for each Bot and the settings. The Pebble app does **not** encrypt this storage.
+The watch session token, its signing key, the servers' public keys, a fingerprint of the last answer seen for each Bot (never the answer itself) and the settings. The Pebble app does **not** encrypt this storage.
 
 **If you lose the phone,** remove "Pebble Time 2" from the linked devices in OpenBot. *Sign out* in Wink deletes the data on the phone, but the session stays valid on OpenBot's side until it expires or you remove the device.
+
+When the session ends or expires, Wink deletes the token and the private key by itself. Signing in again on the same phone ends the old session on OpenBot's side.
 
 ## Report a problem
 

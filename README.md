@@ -33,7 +33,7 @@ Five styles, in Wink's settings on the phone. Tap one and the watch folds into i
 
 You need a Pebble Time 2, an OpenBot account and your own OpenBot server, switched on.
 
-1. Open [`dist/Wink-5.6.0.pbw`](dist/Wink-5.6.0.pbw) on your phone with the Pebble app.
+1. Open [`dist/Wink-5.6.1.pbw`](dist/Wink-5.6.1.pbw) on your phone with the Pebble app.
 2. Open Wink's settings and sign in with your OpenBot email and the code you receive.
 3. Press SELECT and talk.
 

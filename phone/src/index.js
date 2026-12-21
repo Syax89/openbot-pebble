@@ -72,11 +72,19 @@ function saveAgent(a) {
 
 /* Last reply already shown on the watch, per Bot: a reply that arrived while the app was
    closed is shown on the next open (the 15-minute message promises exactly that). */
+/* Only a fingerprint is kept: the phone's storage is not encrypted, and an answer may be private. */
+function fingerprint(text) { return C.b64url(C.sha256(C.utf8(text))); }
 function replyKey(reply, updatedAt) {
-  return String(updatedAt || "") + "\n" + String(reply || "");
+  return fingerprint(String(updatedAt || "") + "\n" + String(reply || ""));
 }
 function seenReplies() {
   try { return JSON.parse(store.getItem(SEEN_KEY) || "{}") || {}; } catch (e) { return {}; }
+}
+/* Up to 5.6.0 the whole answer was kept: turn what is left into fingerprints. */
+function forgetOldReplies() {
+  var m = seenReplies(), id, old = false;
+  for (id in m) if (!/^[A-Za-z0-9_-]{43}$/.test(m[id])) { m[id] = fingerprint(String(m[id])); old = true; }
+  if (old) try { store.setItem(SEEN_KEY, JSON.stringify(m)); } catch (e) { store.removeItem(SEEN_KEY); }
 }
 function markSeen(a, reply, updatedAt) {
   if (!a || !reply) return;
@@ -696,6 +704,7 @@ function configAction(m, done) {
 /* ---- events ---- */
 
 Pebble.addEventListener("ready", function () {
+  forgetOldReplies();
   hello();
 });
 

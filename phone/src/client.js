@@ -18,6 +18,7 @@ var DEVICE_KEY = "openbot.device";
 var HOST_KEY = "openbot.hostKey";
 var TICKET_MARGIN_MS = 60000;
 var HTTP_TIMEOUT_MS = 25000;
+var DAY_MS = 86400000;
 
 function fail(code, status) {
   return { code: code, status: status || 0 };
@@ -84,6 +85,7 @@ function createClient(store, xhrFactory, language, socketFactory) {
   function loadCreds() {
     try {
       var c = JSON.parse(store.getItem(CREDS_KEY) || "null");
+      if (c && c.expiresAt && Date.now() > c.expiresAt + DAY_MS) { dropSession(); return null; }  /* a day of grace for a wrong clock */
       if (c && c.watchSessionId && c.token && c.privateKey && c.hosts && c.hosts.length) return c;
     } catch (e) {}
     return null;
@@ -91,6 +93,12 @@ function createClient(store, xhrFactory, language, socketFactory) {
 
   function saveCreds(c) {
     store.setItem(CREDS_KEY, JSON.stringify(c));
+  }
+
+  /* An ended session is of no use to us, but its token and private key do not belong on the phone any more. */
+  function dropSession() {
+    store.removeItem(CREDS_KEY);
+    tickets = {};
   }
 
   function clear() {
@@ -246,7 +254,11 @@ function createClient(store, xhrFactory, language, socketFactory) {
     http("POST", AUTH_URL + "/v2/remote/watch/ticket", creds.token, body, function (err, status, json) {
       if (err) return cb(err);
       /* Any 401 here (ended, revoked, or a proof that no longer matches) means: sign in again. */
-      if (status === 401) return cb(fail("session_ended", 401));
+      if (status === 401) {
+        var now = loadCreds();  /* the user may have signed in again meanwhile */
+        if (apiError(status, json).code === "watch_session_ended" && now && now.watchSessionId === creds.watchSessionId) dropSession();
+        return cb(fail("session_ended", 401));
+      }
       if (status === 400 && json && json.error && json.error.code === "watch_clock_skew") return cb(fail("clock", 400));
       if (status === 429) return cb(fail("rate_limited", 429));
       if (status !== 200 || !json || typeof json.ticket !== "string") return cb(apiError(status, json));
