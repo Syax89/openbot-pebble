@@ -21,7 +21,7 @@ Niente appare o sparisce di colpo: ogni forma, parola e numero si sposta verso i
 
 Servono un Pebble Time 2, un account OpenBot e il tuo server OpenBot acceso.
 
-1. Apri [`dist/Wink-5.5.0.pbw`](dist/Wink-5.5.0.pbw) sul telefono con l'app Pebble.
+1. Apri [`dist/Wink-5.5.1.pbw`](dist/Wink-5.5.1.pbw) sul telefono con l'app Pebble.
 2. Nelle impostazioni di Wink entra con la tua email di OpenBot e il codice che ricevi.
 3. Premi SELECT e parla.
 

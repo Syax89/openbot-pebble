@@ -1,4 +1,4 @@
-/* Every text must exist in the five languages, and the page must open in each of them. */
+/* Texts in the five languages, the settings page in each of them, and the declared network permission. */
 var fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
 var STR = '"(?:[^"\\\\]|\\\\.)*"', failures = 0;
 function check(ok, name) { console.log((ok ? "  ok   " : "  FAIL ") + name); if (!ok) failures++; }
@@ -24,4 +24,9 @@ var url = require("../phone/src/config-page.js"), seen = {};
   seen[html.replace(/lang="?:?"\w\w"/g, "")] = 1;
 });
 check(Object.keys(seen).length === 5, "the five pages differ");
+/* The Pebble app blocks undeclared addresses, and the relay can be any subdomain. */
+var domains = require("../watch/package.json").pebble.usesPermissions[0].parameters.domains;
+check(["api", "signal", "signal1", "signal-us"].every(function (h) {
+  return domains.some(function (d) { return ("." + h + ".openbot.run").slice(-d.length - 1) === "." + d; });
+}), "the package may reach every OpenBot relay");
 if (failures) process.exit(1);
