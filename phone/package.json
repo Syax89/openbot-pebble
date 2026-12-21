@@ -4,7 +4,7 @@
   "description": "Phone side of Wink (PebbleKit JS)",
   "license": "SEE LICENSE IN ../LICENSE",
   "dependencies": {
-    "@noble/curves": "1.9.7",
+    "@noble/curves": "2.5.1",
     "@stablelib/aes": "1.0.1",
     "@stablelib/chacha20poly1305": "1.0.1",
     "@stablelib/gcm": "1.0.2",
