@@ -1,7 +1,7 @@
 {
   "name": "wink-for-openbot",
   "author": "Simone",
-  "version": "5.5.2",
+  "version": "5.6.0",
   "keywords": [
     "pebble-app"
   ],
@@ -32,7 +32,8 @@
       "BOT",
       "LIGHT",
       "ID",
-      "LANG"
+      "LANG",
+      "STYLE"
     ],
     "resources": {
       "media": [

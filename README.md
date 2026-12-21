@@ -19,14 +19,21 @@ Nothing blinks in or out: every shape, word and number travels to its next place
 
 | The list | Something went wrong | Sign in |
 |:-:|:-:|:-:|
-| <img src="design/readme/list.gif" alt="The Bots line up and the name plate becomes the highlighted row" width="260"> | <img src="design/readme/error.gif" alt="The Bot turns into a warning triangle and its eyes become an exclamation mark" width="260"> | <img src="design/readme/sign-in.gif" alt="The Bot turns into a padlock" width="260"> |
+| <img src="design/readme/list.gif" alt="The Bots line up and the name plate becomes the highlighted row" width="260"> | <img src="design/readme/error.gif" alt="The Bot folds into a warning triangle" width="260"> | <img src="design/readme/sign-in.gif" alt="The Bot folds into a padlock" width="260"> |
 | Hold SELECT | The Bot tells you | Once, from your phone |
+
+## <img src="design/readme/titles/styles.svg" alt="Pick your Bots" height="44">
+
+Five styles, in Wink's settings on the phone. Tap one and the watch folds into it.
+
+<p align="center"><img src="design/readme/styles.png" alt="The five styles: Origami, Initials, Cyclops, Emblems, Orbits" width="100%"></p>
+<p align="center"><img src="design/readme/styles.gif" alt="The Bot folds into a disc and opens again as the next style" width="260"></p>
 
 ## <img src="design/readme/titles/start.svg" alt="Get started" height="44">
 
 You need a Pebble Time 2, an OpenBot account and your own OpenBot server, switched on.
 
-1. Open [`dist/Wink-5.5.2.pbw`](dist/Wink-5.5.2.pbw) on your phone with the Pebble app.
+1. Open [`dist/Wink-5.6.0.pbw`](dist/Wink-5.6.0.pbw) on your phone with the Pebble app.
 2. Open Wink's settings and sign in with your OpenBot email and the code you receive.
 3. Press SELECT and talk.
 
@@ -59,7 +66,7 @@ OpenBot's relay carries the traffic but cannot read it. Details and limits: [doc
 
 ## <img src="design/readme/titles/design.svg" alt="The design" height="44">
 
-White ground, flat pastels, hard black. Geometric Bots with eyes, slanted plates, diagonal slashes. 64 colours, 200 × 228 pixels.
+White ground, flat pastels, hard black. Geometric Bots in five styles, slanted plates, diagonal slashes. 64 colours, 200 × 228 pixels.
 
 - [`design/brief.md`](design/brief.md): what was asked, in the owner's words
 - [`design/system.md`](design/system.md): colours, shapes, type, layout and motion, with numbers

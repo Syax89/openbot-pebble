@@ -23,3 +23,6 @@ The requests that shaped the design, in the owner's own words (Italian), with wh
 7. **Say clearly that it is for openbot.run**, because two projects share the name.
 
 8. **The repository itself must look like the app.**
+
+9. **«Sono tutte bellissime! Le possiamo usare tutte?»**
+   Five styles of Bots, and whoever wears the watch decides, seeing the drawings in the settings. The earlier Bots, plain shapes with two eyes, looked too much like OpenBot's own.

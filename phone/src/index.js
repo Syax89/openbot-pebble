@@ -30,21 +30,23 @@ var client = OB.createClient(store, function () { return new XMLHttpRequest(); }
 
 var SETTINGS_KEY = "openbot.settings";
 var LIGHT_CHOICES = [0, 20, 60, 180];
+var STYLES = 5;  /* STYLE_* in watch/src/c/figures.h */
 
 /* Light while waiting: seconds the backlight is held on (0 = leave it to the watch). The
    backlight is always neutral white; there is no per-Bot colour. */
 function loadSettings() {
-  var s = { light: 60 };
+  var s = { light: 60, style: 0 };
   try {
     var r = JSON.parse(store.getItem(SETTINGS_KEY) || "null");
     if (r && LIGHT_CHOICES.indexOf(r.light) >= 0) s.light = r.light;
+    if (r && r.style >= 0 && r.style < STYLES && r.style % 1 === 0) s.style = r.style;
   } catch (e) {}
   return s;
 }
 
 function sendSettings() {
   var s = loadSettings();
-  toWatch({ LIGHT: s.light, LANG: LANG });
+  toWatch({ LIGHT: s.light, LANG: LANG, STYLE: s.style });
 }
 
 var agents = [];
@@ -536,7 +538,7 @@ function pageState() {
   var signedIn = !!client.creds();
   var st = loadSettings();
   var hasKey = !!client.hostKey();
-  return { lang: LANGS[LANG], why: signedIn && !hasKey ? keyReason() : "", signedIn: signedIn, hasKey: hasKey, light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
+  return { lang: LANGS[LANG], why: signedIn && !hasKey ? keyReason() : "", signedIn: signedIn, hasKey: hasKey, light: st.light, style: st.style, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
 }
 
 var LOGIN_ERRORS = {
@@ -662,6 +664,7 @@ function configAction(m, done) {
   if (m.action === "settings") {
     var cur = loadSettings();
     if (LIGHT_CHOICES.indexOf(m.light) >= 0) cur.light = m.light;
+    if (m.style >= 0 && m.style < STYLES && m.style % 1 === 0) cur.style = m.style;
     store.setItem(SETTINGS_KEY, JSON.stringify(cur));
     sendSettings();
     notice = t("Salvato.", "Saved.",

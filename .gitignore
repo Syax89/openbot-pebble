@@ -20,3 +20,4 @@ dist/*
 !dist/Wink-*.pbw.sha256
 dist/*-personal.pbw
 dist/*-test.pbw
+__pycache__/

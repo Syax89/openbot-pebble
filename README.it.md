@@ -17,11 +17,18 @@ Niente appare o sparisce di colpo: ogni forma, parola e numero si sposta verso i
 | <img src="design/readme/change-bot.gif" alt="Il Bot successivo arriva dal lato dei tasti mentre il precedente esce" width="260"> | <img src="design/readme/ask.gif" alt="La domanda resta visibile durante l'attesa, poi diventa la barra di lettura" width="260"> | <img src="design/readme/read.gif" alt="Le pagine scorrono e la barra si riempie" width="260"> |
 | SU e GIÙ | SELECT e parla | SU e GIÙ girano le pagine |
 
+## <img src="design/readme/titles/it-styles.svg" alt="Scegli i tuoi Bot" height="44">
+
+Cinque stili, nelle impostazioni di Wink sul telefono. Ne tocchi uno e l'orologio si trasforma.
+
+<p align="center"><img src="design/readme/styles.png" alt="I cinque stili: Origami, Iniziali, Ciclopi, Sigilli, Orbite" width="100%"></p>
+<p align="center"><img src="design/readme/styles.gif" alt="Il Bot si piega in un disco e si riapre nello stile successivo" width="260"></p>
+
 ## <img src="design/readme/titles/it-start.svg" alt="Per iniziare" height="44">
 
 Servono un Pebble Time 2, un account OpenBot e il tuo server OpenBot acceso.
 
-1. Apri [`dist/Wink-5.5.2.pbw`](dist/Wink-5.5.2.pbw) sul telefono con l'app Pebble.
+1. Apri [`dist/Wink-5.6.0.pbw`](dist/Wink-5.6.0.pbw) sul telefono con l'app Pebble.
 2. Nelle impostazioni di Wink entra con la tua email di OpenBot e il codice che ricevi.
 3. Premi SELECT e parla.
 

@@ -35,8 +35,10 @@ jobs:
         run: |
           npm ci --prefix phone
           node tools/make-notices.js
+          python3 tools/make-shapes.py
+          python3 tools/make-figures.py
           phone/build.sh
       - name: Test
         run: test/run.sh --quick
       - name: Generated files are up to date
-        run: git diff --exit-code --stat -- watch/src/pkjs/index.js THIRD_PARTY.txt
+        run: git diff --exit-code --stat -- watch/src phone/src THIRD_PARTY.txt

@@ -27,6 +27,7 @@ enum { SCR_HOME = UI_SCR_HOME, SCR_LISTEN = UI_SCR_LISTEN, SCR_WAIT = UI_SCR_WAI
 #define TEXT_LEN 1800
 #define PERSIST_SETTINGS 1
 #define PERSIST_LANG 2
+#define PERSIST_STYLE 3
 
 // Page text (the rest of the layout lives in scene.c).
 #define ANSWER_X 10
@@ -578,6 +579,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     s_lang = lang->value->int32;
     persist_write_data(PERSIST_LANG, &s_lang, sizeof(s_lang));
     refresh();
+  }
+  Tuple *style = dict_find(iter, MESSAGE_KEY_STYLE);
+  if (style) {
+    persist_write_int(PERSIST_STYLE, style->value->int32);
+    scene_style(style->value->int32, true);
   }
   Tuple *light = dict_find(iter, MESSAGE_KEY_LIGHT);
   if (light) {
@@ -1179,6 +1185,7 @@ static void init(void) {
     s_light_secs = secs <= 600 ? secs : 60;
   }
   if (persist_read_data(PERSIST_LANG, &s_lang, sizeof(s_lang)) != sizeof(s_lang) || s_lang >= LANG_COUNT) s_lang = system_lang();
+  if (persist_exists(PERSIST_STYLE)) scene_style(persist_read_int(PERSIST_STYLE), false);
   app_message_register_inbox_received(inbox_received);
   app_message_register_outbox_failed(outbox_failed);
   app_message_open(2560, 1280);

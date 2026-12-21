@@ -12,28 +12,40 @@ Screen: 200 × 228 pixels, 64 colours (each channel is 00, 55, AA or FF). The co
 
 ## Colour
 
-| Use | Shape | Pastel | Dark |
+| Use | Pastel | Middle | Dark |
 |---|---|---|---|
-| Bot 0 | square | `#AAAAFF` | `#5555AA` |
-| Bot 1 | diamond | `#FFFF55` | `#AA5500` |
-| Bot 2 | circle | `#55FFAA` | `#005500` |
-| Bot 3 | capsule | `#AAFFFF` | `#0055AA` |
-| Error | triangle | `#FFAAAA` | `#AA0055` |
+| Bot 0 | `#AAAAFF` | `#5555FF` | `#5555AA` |
+| Bot 1 | `#FFFF55` | `#FFAA00` | `#AA5500` |
+| Bot 2 | `#55FFAA` | `#00AA55` | `#005500` |
+| Bot 3 | `#AAFFFF` | `#00AAFF` | `#0055AA` |
+| Error | `#FFAAAA` | – | `#AA0055` |
 
 - Text is black, `#555555`, or white on black. Pastels never carry white text.
 - The shard behind a Bot has the colour of the *next* Bot.
 - When the Bot changes, its colour passes through white. Blending lilac and yellow directly gives grey.
 
-**Ink.** One palette step is 33%, too much for "a little stronger". So one pixel in four (two for the palest, the capsule) takes the next stronger colour: about 10% more to the eye. This is `draw_ink`, the last layer.
+**Ink.** One palette step is 33%, too much for "a little stronger". So one pixel in four (two for the palest, Bot 3) takes the next stronger colour: about 10% more to the eye. This is `draw_ink`, the last layer.
 
 For print and web, where all colours exist: lilac `#A9A6FF`, yellow `#FFE94F`, mint `#62F2AE`, sky `#8CF3FF`, coral `#FFA3A8`, black, white.
 
 ## Shapes
 
 - Each shape is 48 radii around a centre, so any shape can turn into any other. Add new ones in `tools/make-shapes.py`.
-- Bots have two eyes. In an error the eyes line up as «!», in the padlock as the keyhole.
+- In an error a Bot folds into a triangle and shows «!», at sign-in into a padlock with its keyhole.
 - The shard has eight straight spikes of uneven length. Even spikes look like a flower.
 - Shadows are solid black, 3 to 4 px down and right.
+
+## Bots
+
+Five styles, chosen in the settings: Origami (the first), Initials, Cyclops, Emblems, Orbits. Each has four figures, one per colour.
+
+- Every figure is a short list of flat facets in `tools/make-figures.py`, the only source for the watch, the settings page and the pictures here. Change it there and run it.
+- Use the three tones of the Bot, black and white. No gradients, no outlines, at most 24 points per facet.
+- The first facet is the whole outline and casts the shadow. A figure must still read at 12 px of radius.
+- To change style or to become something else, a Bot **folds**: every corner slides to its place in the other shape. The places are worked out by the tool, because the watch is too slow for that.
+- Life comes only from movement: the cyclops looks where the Bots are going and blinks while waiting, the satellites turn.
+- **Never two eyes on a plain rounded shape:** that is how OpenBot draws its own characters.
+- The letters of Initials are strokes drawn for Wink, not a font.
 
 ## Type
 
@@ -57,6 +69,7 @@ System fonts only: Gothic 24 Bold for names, Gothic 24 for answers, Gothic 18 Bo
 |---|---|---|
 | Change of screen | 600 ms | overshoots a little and snaps back; groups start one after the other |
 | Change of Bot | 420 ms | ease out |
+| Change of style | 520 ms | folds into a disc, opens as the new figure |
 | Page | 380 ms | ease in and out, the text scrolls the whole way |
 | Words in a card | 420 ms | the old ones leave upwards, the new ones follow |
 | Slashes | 620 ms | five bands, from the right going deeper, from the left coming back |
