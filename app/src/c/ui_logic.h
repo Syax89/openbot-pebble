@@ -1,6 +1,6 @@
 // Pure UI command logic for OpenBot on Pebble Time 2 (no Pebble SDK dependency).
 // main.c calls these functions, and test/ui-test.c checks them on the host.
-// Systems: design-v4/rubrica/NOTE.md (Rubrica vocale, pastel mascot) + v3 commands:
+// Design: design-v5/NOTE.md. Commands:
 //   Home: UP/DOWN change Bot; SELECT speaks; SELECT long or tap «☰ Bot» opens the list.
 //   Answer: UP/DOWN turn pages; SELECT speaks; SELECT long does nothing (no resend).
 //   On Answer the mascot touch target is 44x44 at (0,21) and the mic target 44x44 at (156,92);
@@ -8,7 +8,8 @@
 #pragma once
 
 enum {
-  UI_SCR_HOME = 0, UI_SCR_LISTEN, UI_SCR_WAIT, UI_SCR_ANSWER, UI_SCR_ERROR, UI_SCR_SETUP
+  UI_SCR_HOME = 0, UI_SCR_LISTEN, UI_SCR_WAIT, UI_SCR_ANSWER, UI_SCR_ERROR, UI_SCR_SETUP,
+  UI_SCR_LIST
 };
 
 enum {
@@ -19,8 +20,13 @@ enum {
   UI_ACT_BOT_PREV,
   UI_ACT_BOT_NEXT,
   UI_ACT_PAGE_PREV,
-  UI_ACT_PAGE_NEXT
+  UI_ACT_PAGE_NEXT,
+  UI_ACT_LIST_PICK   // list: choose the highlighted Bot
 };
+
+// Bot list drawn by scene.c: the highlighted row is always centred here.
+#define UI_LIST_Y 124
+#define UI_LIST_STEP 56
 
 #define UI_PAN_FAR_PX 24
 #define UI_PAN_MIN_FLICK_PX 12
@@ -38,6 +44,21 @@ enum {
 
 static inline int ui_mic_hit(int x, int y) {
   return x >= UI_MIC_X && x < UI_MIC_X + UI_MIC_W && y >= UI_MIC_Y && y < UI_MIC_Y + UI_MIC_H;
+}
+
+// Row under a tap, or -1. `row` is the highlighted one.
+static inline int ui_list_row(int row, int count, int y) {
+  int d = y - UI_LIST_Y + UI_LIST_STEP / 2;
+  int step = d >= 0 ? d / UI_LIST_STEP : -((-d + UI_LIST_STEP - 1) / UI_LIST_STEP);
+  int hit = row + step;
+  return y >= 48 && hit >= 0 && hit < count ? hit : -1;
+}
+
+// Rows to move after a vertical drag of dy px (finger up = further down the list).
+static inline int ui_list_drag(int dy) {
+  int rows = (dy < 0 ? -dy : dy) / UI_LIST_STEP;
+  if (rows < 1) rows = 1;
+  return dy < 0 ? rows : -rows;
 }
 
 static inline int ui_screen_has_action_bar(int scr) {
@@ -101,6 +122,8 @@ static inline int ui_select_action(int scr) {
     case UI_SCR_ERROR:
     case UI_SCR_SETUP:
       return UI_ACT_RETRY;
+    case UI_SCR_LIST:
+      return UI_ACT_LIST_PICK;
     default:
       return UI_ACT_NONE;  // Invio / Attesa: ignore a second dictation
   }
@@ -114,7 +137,7 @@ static inline int ui_long_action(int scr) {
 
 // UP/DOWN physical click twins.
 static inline int ui_move_action(int scr, int down, int scrollable) {
-  if (scr == UI_SCR_HOME) return down ? UI_ACT_BOT_NEXT : UI_ACT_BOT_PREV;
+  if (scr == UI_SCR_HOME || scr == UI_SCR_LIST) return down ? UI_ACT_BOT_NEXT : UI_ACT_BOT_PREV;
   if (scr == UI_SCR_ANSWER) return down ? UI_ACT_PAGE_NEXT : UI_ACT_PAGE_PREV;
   if ((scr == UI_SCR_ERROR || scr == UI_SCR_SETUP) && scrollable)
     return down ? UI_ACT_PAGE_NEXT : UI_ACT_PAGE_PREV;
@@ -128,7 +151,7 @@ static inline int ui_pan_action(int scr, int dy, int vy, int scrollable) {
   int flick = ady >= UI_PAN_MIN_FLICK_PX && (vy >= UI_PAN_FLICK_PX_S || vy <= -UI_PAN_FLICK_PX_S);
   if (!far && !flick) return UI_ACT_NONE;
   int up = dy < 0 || (!far && vy < 0);  // finger up = next item/page (DOWN twin)
-  if (scr == UI_SCR_HOME) return up ? UI_ACT_BOT_NEXT : UI_ACT_BOT_PREV;
+  if (scr == UI_SCR_HOME || scr == UI_SCR_LIST) return up ? UI_ACT_BOT_NEXT : UI_ACT_BOT_PREV;
   if (scr == UI_SCR_ANSWER || ((scr == UI_SCR_ERROR || scr == UI_SCR_SETUP) && scrollable))
     return up ? UI_ACT_PAGE_NEXT : UI_ACT_PAGE_PREV;
   return UI_ACT_NONE;

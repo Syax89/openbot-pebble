@@ -1,9 +1,9 @@
-# Comandi e gesti (v4 Rubrica vocale, mascotte pastello)
+# Comandi e gesti (v5 Forme)
 
-Riferimento di progetto: `design-v4/rubrica/NOTE.md` (Prototype Builder/Design Critic): interfaccia sobria di Rubrica vocale con mascotte pastello opaca e ferma. Qui c'è quello
+Riferimento di progetto: `design-v5/NOTE.md`. Qui c'è quello
 che il codice applica davvero. I gesti touch usano i riconoscitori ufficiali (`tap`, `pan` verticale,
 `swipe` destra) e `TouchService` grezzo solo per la pressione lunga; il ponte touch di sistema è
-attivo per la finestra del menu (MenuLayer nativo) e disattivato solo nella finestra principale.
+disattivato (l'app ha una sola finestra).
 
 ## Tasti fisici
 
@@ -14,7 +14,7 @@ attivo per la finestra del menu (MenuLayer nativo) e disattivato solo nella fine
 | Attesa (In attesa) | ignorato (vibrazione breve) | — | — | esce |
 | Risposta | parla (nuova domanda) | — (nessun reinvio: evita doppioni) | pagina precedente / successiva | torna al Bot |
 | Errore/login | azione indicata: Riprova / Torna al Bot / Scegli Bot / Ricontrolla | — | pagine solo se il testo è lungo (contatore e frecce nella barra) | torna al Bot (errore) / esce (login) |
-| Lista Bot (MenuLayer) | apre il Bot selezionato | — | riga precedente / successiva (nativo) | chiude la lista |
+| Lista Bot | sceglie il Bot evidenziato | — | riga precedente / successiva (tenendo premuto continua) | chiude la lista |
 
 Nessun doppio click fisico: il sistema non assegna un doppio click e non è stato inventato.
 
@@ -26,7 +26,7 @@ Nessun doppio click fisico: il sistema non assegna un doppio click e non è stat
 | Invio/Attesa | — | — | esce | — |
 | Risposta | microfono (x=156…199, y=92…135) o mascotte in testata (0,21,44,44) parla (tranne quando il Bot aspetta te: SELECT e tocchi su mascotte/microfono sono disattivati); frecce su/giù nella barra: pagina | swipe su = pagina succ., giù = pagina prec. (soglia 24 px oppure ≥12 px con velocità ≥350 px/s) | torna al Bot | — |
 | Errore/login | etichetta/azione in basso (0,174,156,44) o icona riprova nella barra: Riprova / Torna al Bot / Scegli Bot / Ricontrolla; frecce su/giù nella barra se il testo è a pagine (il simbolo di avviso/lucchetto non è un tasto) | pagine solo se il testo è lungo | torna al Bot (errore) / esce (login) | — |
-| Lista Bot | gesti nativi del MenuLayer (ponte di sistema attivo) | scorrimento nativo | — | — |
+| Lista Bot | una riga la sceglie (evidenziata centrata a y=124, righe ogni 56 px) | scorre di una riga ogni 56 px, almeno una | chiude la lista | — |
 
 ### Soglie dichiarate e anti-doppio comando
 
@@ -35,25 +35,20 @@ Nessun doppio click fisico: il sistema non assegna un doppio click e non è stat
   `ui_logic.h`, copre la barra di scorrimento x=160…162), ma un trascinamento o uno swipe annulla
   il tap: scorrere non avvia mai la dettatura (`tap_block_now` su `pan Started`, blocco 120 ms dopo
   pan/swipe, `test/ui-test.c`).
-- **Invio automatico**: finita la dettatura il messaggio parte da solo. Le schermate «Invio in
-  corso» e «In attesa» non hanno barra laterale: mostrano nome, mascotte pastello 32×32, lo stato
-  a y=130 e tre trattini 8×3 a y=158, uno blu #0055AA avanzando ogni 300 ms. La UI nativa di
-  dettatura resta quella di sistema.
+- **Invio automatico**: finita la dettatura il messaggio parte da solo. Durante l'attesa si vedono Bot, stato
+  inviato dal telefono, tre punti e la domanda appena dettata.
+- **Cambio Bot dalla Home**: si può scorrere in fretta; il telefono viene avvisato una sola volta, 450 ms dopo
+  l'ultimo cambio (subito, se si esce con BACK).
 - **Pan verticale**: cambio pagina/Bot se |Δy| ≥ 24 px oppure se |Δy| ≥ 12 px con |velocità y|
   ≥ 350 px/s; un gesto cambia una sola pagina/Bot. Il contenuto non segue il dito in tempo reale:
-  al rilascio parte l'animazione di 24 px in 180 ms, `AnimationCurveEaseOut` (nativa).
+  al rilascio il testo scorre per tutta la pagina in 380 ms.
 - **Swipe destra**: `swipe_recognizer` con `SwipeDirection_Right`; equivale a BACK.
 - **Pressione lunga touch**: timer di 700 ms dal `Touchdown` grezzo; si annulla se il dito si sposta
   oltre 12 px; equivale a SELECT lungo e apre la lista solo dalla Home (in Risposta non c'è alcun
-  reinvio). Dopo un long press il tap di rilascio viene soppresso 120 ms. Se il long press apre la lista, il rilascio del dito
-  arriva sopra la finestra menu e viene comunque chiuso lì (`raw_touch_handler`); tornando alla
-  finestra principale `window_appear` azzera gesto e blocco tap.
+  reinvio). Dopo un long press il tap di rilascio viene soppresso 120 ms.
 - **Barra laterale**: le zone toccabili sono x=156…199, y=16…59 (su), 92…135 (centro/azione),
   168…211 (giù). L'estensione di 10 px rispetto ai 34 px della barra non è garantita da
   ActionBarLayer: da verificare al polso.
-- **Menu**: il ponte touch di sistema è attivo (opt-in `app_touch_navigation_enable(true)`), il
-  MenuLayer gestisce tap e scorrimento; nella finestra principale il ponte è disattivato e si usano
-  i riconoscitori.
 
 ### Errori e recupero
 
@@ -74,14 +69,4 @@ Nessun doppio click fisico: il sistema non assegna un doppio click e non è stat
 
 ### Animazioni
 
-| Cosa | API | Durata / curva |
-|---|---|---|
-| Entrata testo risposta (24 px) | `PropertyAnimation` su frame del TextLayer | 80 ms, `AnimationCurveEaseOut` |
-| Cambio pagina (24 px) | `Animation` su offset ScrollLayer | 180 ms, `AnimationCurveEaseOut` |
-| Trattini di Invio/Attesa | `AppTimer`: uno dei tre trattini diventa blu e avanza | 300 ms per passo, ciclo 900 ms; fermo uscendo |
-| Passaggio alla risposta | diretto: nessun sorriso, scintille o posa animata | — |
-| Mascotte | statica, pastello opaca (quadrato lilla, rombo crema, nuvola menta, capsula celeste), 44/32/24 px | ferma |
-| Fermare tutto | `stop_timers()` su `window_unload`/uscita: timer, animazioni, luce | — |
-
-Nessun ridisegno continuo a schermo intero: solo il layer della schermata ridisegna i tre trattini
-ogni 300 ms durante Invio/Attesa; le animazioni durano 80/180 ms e poi si fermano.
+Vedi `design-v5/NOTE.md`. Un solo timer, attivo solo mentre qualcosa si muove o durante l'attesa.
