@@ -12,6 +12,7 @@ var CMD = { HELLO: 1, SEND: 2, SELECT: 3 };
 
 var AGENT_KEY = "openbot.agent";
 var LOGIN_KEY = "openbot.login";
+var KEY_REASON = "openbot.keyReason";
 var SEEN_KEY = "openbot.seenReplies";
 var TEXT_BYTES_LIMIT = 1600;
 var AGENT_LIST_LIMIT = 20;
@@ -457,7 +458,8 @@ function pageState() {
   var login = loginState();
   var signedIn = !!client.creds();
   var st = loadSettings();
-  return { it: IT, signedIn: signedIn, hasKey: !!client.hostKey(), light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
+  var hasKey = !!client.hostKey();
+  return { it: IT, why: signedIn && !hasKey ? keyReason() : "", signedIn: signedIn, hasKey: hasKey, light: st.light, email: login.email || "", step: !signedIn && login.challengeId ? "code" : "email", message: notice };
 }
 
 var LOGIN_ERRORS = {
@@ -478,6 +480,13 @@ var KEY_REASONS = {
   server_too_old: t("Accesso fatto, ma la tua versione di OpenBot non supporta gli orologi. Aggiornala.", "Signed in, but your OpenBot version doesn't support watches. Update it."),
   host_identity: t("Accesso fatto, ma non sono riuscito a verificare l'identità del server: mi sono fermato.", "Signed in, but the server's identity could not be verified, so I stopped.")
 };
+/* Kept until the key arrives, so the reason is still there when the page is opened again. */
+function keyReason() {
+  var parts = (store.getItem(KEY_REASON) || "").split("|"), code = parts[0];
+  if (!code) return "";
+  return (KEY_REASONS[code] || t("Accesso fatto, ma la chiave del server non è arrivata.", "Signed in, but the server key didn't arrive.")) +
+    " [" + code + (parts[1] ? " / " + parts[1] : "") + "]";
+}
 var BAD_KEY = t("Questa non è una chiave valida. Copiala tutta: inizia con B ed è lunga 87 caratteri.",
   "That isn't a valid key. Copy all of it: it starts with B and is 87 characters long.");
 
@@ -511,11 +520,12 @@ function configAction(m, done) {
     });
   }
   if (m.action === "verify" && typeof m.code === "string" && login.challengeId) {
-    return client.verifyCode(login.challengeId, m.code.replace(/\s+/g, ""), function (err, noKey) {
+    return client.verifyCode(login.challengeId, m.code.replace(/\s+/g, ""), function (err, noKey, step) {
       if (err) notice = loginError(err);
       else {
         store.setItem(LOGIN_KEY, JSON.stringify({ email: login.email }));
-        notice = noKey ? KEY_REASONS[noKey] || t("Accesso fatto, ma la chiave del server non è arrivata (", "Signed in, but the server key didn't arrive (") + noKey + ")." : "";
+        if (noKey) store.setItem(KEY_REASON, noKey + "|" + (step || ""));
+        else store.removeItem(KEY_REASON);
         hello();
       }
       done();
@@ -533,6 +543,7 @@ function configAction(m, done) {
     stopPolling();
     if (m.action === "logout") {
       client.clear();
+      store.removeItem(KEY_REASON);
       store.removeItem(SEEN_KEY);
       agents = [];
       agent = null;
@@ -579,7 +590,11 @@ Pebble.addEventListener("webviewclosed", function (e) {
   if (!m || m.action === "done") return;
   configAction(m, function () {
     /* Classic flow: the page is closed, so the outcome is told on the watch. */
-    if (client.creds()) { if (notice && m.key) show(STATE.SETUP, "Serve l'accesso", notice); return; }
+    if (client.creds()) {
+      if (notice && m.key) show(STATE.SETUP, "Serve l'accesso", notice);
+      else if (m.action === "verify" && !client.hostKey()) show(STATE.SETUP, "Serve l'accesso", keyReason());
+      return;
+    }
     var login = loginState();
     show(STATE.SETUP, "Serve l'accesso", login.challengeId
       ? (notice || t("Codice inviato.", "Code sent.")) + t("\nRiapri le impostazioni e scrivi il codice.", "\nOpen the settings again and type the code.")

@@ -166,19 +166,19 @@ function createClient(store, xhrFactory, language, socketFactory) {
 
   /*
    * Ask every server for its watch key, all at once. The sign-in is already good: a server that does
-   * not answer only means that its key has to be typed (cb gets the reason when no server answered).
+   * not answer only means that its key has to be typed (cb gets the reason and the step when no server answered).
    */
   function collectKeys(account, hosts, cb) {
-    var left = hosts.length, got = false, reason = null;
+    var left = hosts.length, got = false, reason = null, where = null;
     function one(host) {
-      askKey(account, host, function (code, key) {
+      askKey(account, host, function (code, key, step) {
         if (key) {
           got = true;
           var creds = loadCreds();
           for (var i = 0; creds && i < creds.hosts.length; i++) if (creds.hosts[i].id === host.id) creds.hosts[i].watchKey = key;
           if (creds) saveCreds(creds);
-        } else if (code) reason = code;
-        if (--left === 0) cb(null, got ? null : reason || "no_key");
+        } else if (code) { reason = code; where = step || "account"; }
+        if (--left === 0) cb(null, got ? null : reason || "no_key", got ? null : where);
       });
     }
     hosts.forEach(one);
@@ -192,9 +192,9 @@ function createClient(store, xhrFactory, language, socketFactory) {
       if (err) return cb(err.code);
       if ((status !== 201 && status !== 200) || !json || typeof json.sessionId !== "string") return cb(apiError(status, json).code);
       var session = AUTH_URL + "/v2/remote/sessions/" + encodeURIComponent(json.sessionId);
-      function end(code, key) {
+      function end(code, key, step) {
         http("POST", session + "/end", account, null, function () {});
-        cb(code, key);
+        cb(code, key, step);
       }
       function connect(t) {
         var ok = t && typeof t.ticket === "string" && relayUrl(t.signalUrl) && /\/v1\/signal$/.test(t.signalUrl) && /^wss?:/.test(t.signalUrl);

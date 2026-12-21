@@ -67,6 +67,7 @@ function page(state) {
     "button{background:#a9a6ff;font-weight:700;box-shadow:5px 5px 0 #000}" +
     "button.q{background:#fff;font-weight:400;box-shadow:none}" +
     "button:disabled{opacity:.45}#msg{margin-top:20px;min-height:1.4em;font-weight:700;color:#a4003f}" +
+    "#why{font-weight:700;color:#a4003f}" +
     ".hide{display:none}" +
     "</style><main><h1>Wink</h1><p>" + w("intro") + "</p>" +
     '<div id="out"><h2>' + w("login") + "</h2><p>" + w("loginHelp") + "</p>" +
@@ -79,7 +80,7 @@ function page(state) {
     '<select id="light"><option value="0">' + w("l0") + '</option><option value="20">' + w("l20") + "</option>" +
     '<option value="60">' + w("l60") + '</option><option value="180">' + w("l180") + "</option></select>" +
     '<button id="done">' + w("done") + '</button><button id="logout" class="q">' + w("logout") + "</button></div>" +
-    '<div id="key"><h2>' + w("keyTitle") + "</h2><p>" + w("keyHelp") + "</p><p><code>" + w("prompt") + "</code></p>" +
+    '<div id="key"><h2>' + w("keyTitle") + '</h2><p id="why"></p><p>' + w("keyHelp") + "</p><p><code>" + w("prompt") + "</code></p>" +
     '<input id="hostkey" placeholder="' + w("keyHint") + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
     '<button id="savekey" class="q">' + w("keySave") + '</button><button id="logout2" class="q">' + w("logout") + "</button></div>" +
     '<div id="msg" role="status"></div></main><script>' +
@@ -94,7 +95,7 @@ function page(state) {
     "function busy(b){var n=document.querySelectorAll('button');for(var i=0;i<n.length;i++)n[i].disabled=b}" +
     "var outArmed=false;" +
     "function render(){outArmed=false;$('logout').textContent=W.logout;show('in',S.signedIn&&S.hasKey);show('out',!S.signedIn);show('s1',S.step!=='code');show('s2',S.step==='code');" +
-    "show('key',S.signedIn&&!S.hasKey);$('logout2').textContent=W.logout;" +
+    "show('key',S.signedIn&&!S.hasKey);$('logout2').textContent=W.logout;$('why').textContent=S.why||'';" +
     "$('light').value=String(S.light);$('who').textContent=S.email?W.as+S.email:W.inside;say(S.message)}" +
     /* Only the key leaves the page, even if the whole file was pasted. null = not a key. */
     "function key(){var v=$('hostkey').value,m;if(!v.trim())return '';m=/(^|[^A-Za-z0-9_-])(B[A-Za-z0-9_-]{86})(?![A-Za-z0-9_-])/.exec(v);if(!m){say(W.badKey);return null}return m[2]}" +
