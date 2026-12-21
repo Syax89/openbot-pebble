@@ -30,7 +30,8 @@
       "AGENTS",
       "INDEX",
       "BOT",
-      "LIGHT"
+      "LIGHT",
+      "ID"
     ],
     "resources": {
       "media": []

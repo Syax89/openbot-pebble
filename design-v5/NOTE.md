@@ -27,6 +27,9 @@ attraversano lo schermo. Energia da menu di gioco d'azione, disegni e forme orig
 Testo nero, grigio #555555 o bianco su nero. Al cambio Bot il colore passa per il bianco. La scheggia ha il
 colore del Bot successivo.
 
+Dalla v5.1 i pastelli sono circa il 10% più intensi (il celeste di più). Lo schermo ha solo 4 livelli per canale,
+quindi uno o due pixel ogni quattro prendono il colore più forte (`draw_ink` in `scene.c`).
+
 ## Movimento
 
 - Gli elementi partono uno dopo l'altro, superano di poco il posto e scattano indietro.

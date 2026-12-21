@@ -6,7 +6,7 @@ Progetto personale, non ufficiale. Funziona solo su Pebble Time 2 (piattaforma `
 
 ## Stato
 
-- Ultima versione: **v5 «Forme»**, in `dist/OpenBot-Pebble-v5.pbw` (le versioni precedenti sono solo archivio).
+- Ultima versione: **v5.1 «Forme»**, in `dist/OpenBot-Pebble-v5.1.pbw` (le versioni precedenti sono solo archivio).
 - Provata con i test automatici e nell'emulatore.
 - **Da provare sull'orologio vero:** touch, vibrazioni, retroilluminazione, resa grafica, fluidità e uscita dalle impostazioni sul telefono.
 
@@ -34,7 +34,7 @@ Usa lo stesso protocollo del client orologio di OpenBot, riscritto in JavaScript
 
 ## Installazione
 
-1. Apri `dist/OpenBot-Pebble-v5.pbw` sul telefono con l'app Pebble.
+1. Apri `dist/OpenBot-Pebble-v5.1.pbw` sul telefono con l'app Pebble.
 2. Nelle impostazioni dell'app entra con email e codice.
 
 **Attenzione:** il pacchetto contiene la chiave pubblica di un server preciso. Per usarlo con un altro server va ricompilato.

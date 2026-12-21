@@ -43,7 +43,7 @@ enum {
 
 typedef struct { int32_t from, to; int32_t t0; int16_t ms; } Tween;
 
-static Layer *s_layer, *s_card, *s_back;
+static Layer *s_layer, *s_card, *s_back, *s_ink;
 static AppTimer *s_timer;
 static time_t s_epoch;
 static int16_t s_from[P_COUNT], s_to[P_COUNT];
@@ -191,6 +191,7 @@ static void place(int32_t now) {
   layer_mark_dirty(s_layer);
   layer_mark_dirty(s_card);
   if (s_back) layer_mark_dirty(s_back);
+  if (s_ink) layer_mark_dirty(s_ink);
 }
 
 static void tick(void *data) {
@@ -714,6 +715,39 @@ void scene_stop(void) {
   }
 }
 
+// The screen has 4 levels per channel, so one step stronger is +33%: too much. Instead one or two pixels
+// in every 2x2 block take the stronger colour, which the eye reads as about 10% more.
+static void draw_ink(Layer *layer, GContext *ctx) {
+  static const struct { uint8_t from, to, two; } INK[] = {
+    {0xEB, 0xD7, 0},  // AAAAFF -> 5555FF
+    {0xFD, 0xF9, 0},  // FFFF55 -> FFAA55
+    {0xDE, 0xCD, 0},  // 55FFAA -> 00FF55
+    {0xEF, 0xDF, 1},  // AAFFFF -> 55FFFF, the palest: twice as much
+    {0xFA, 0xF5, 0},  // FFAAAA -> FF5555
+  };
+  uint8_t odd[256], even[256];
+  for (int i = 0; i < 256; i++) odd[i] = even[i] = i;
+  for (unsigned i = 0; i < ARRAY_LENGTH(INK); i++) {
+    odd[INK[i].from] = INK[i].to;
+    if (INK[i].two) even[INK[i].from] = INK[i].to;
+  }
+  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  if (!fb) return;
+  GRect b = gbitmap_get_bounds(fb);
+  for (int y = STATUS_BAR_LAYER_HEIGHT; y < b.size.h; y++) {
+    GBitmapDataRowInfo row = gbitmap_get_data_row_info(fb, y);
+    const uint8_t *map = y & 1 ? odd : even;
+    for (int x = row.min_x + ((row.min_x ^ y) & 1); x <= row.max_x; x += 2) row.data[x] = map[row.data[x]];
+  }
+  graphics_release_frame_buffer(ctx, fb);
+}
+
+Layer *scene_create_ink(GRect frame) {
+  s_ink = layer_create(frame);
+  layer_set_update_proc(s_ink, draw_ink);
+  return s_ink;
+}
+
 // Diagonal bands that rush across, under everything, at each change of screen.
 static void draw_back(Layer *layer, GContext *ctx) {
   int32_t now = now_ms();
@@ -761,7 +795,8 @@ void scene_destroy(void) {
   if (s_card) layer_destroy(s_card);
   if (s_layer) layer_destroy(s_layer);
   if (s_back) layer_destroy(s_back);
-  s_back = NULL;
+  if (s_ink) layer_destroy(s_ink);
+  s_back = s_ink = NULL;
   if (s_path) gpath_destroy(s_path);
   s_card = s_layer = NULL;
   s_path = NULL;

@@ -8,7 +8,8 @@ Il Pebble spegne la retroilluminazione pochi secondi dopo l'ultimo tocco o tasto
 
 - **In attesa (`STATE_BUSY`)**: quando la risposta non è ancora pronta, l'app chiede `light_enable(true)` e tiene la luce accesa. Non è una luce fissa a vuoto: c'è un timer (`s_light_timer`) che dopo il tempo scelto la spegne da solo (`light_enable(false)`), restituendo il controllo all'orologio. Se durante l'attesa la batteria è sotto il 20% e non è in carica, la luce non viene forzata.
 - **Alla risposta (`STATE_REPLY` / `STATE_ASKING`)**: il timer dell'attesa viene annullato e si usa `light_enable_interaction()` (accende la luce neutra per il tempo di interazione impostato dall'utente). Nessuna tinta legata al Bot.
-- **Errore, login, uscita, perdita del fuoco** (una notifica o la dettatura di sistema prende lo schermo): la luce viene rilasciata subito. Riprendendo il fuoco durante un'attesa, l'app riapplica l'attesa solo se lo stato è ancora in attesa.
+- **Fine di ogni altra attesa**: la luce forzata viene rilasciata e riparte il tempo di interazione normale, altrimenti lo schermo si spegnerebbe di colpo anche subito dopo un tasto. Cambiare Bot non è un'attesa: rinnova solo il tempo di interazione.
+- **Uscita e perdita del fuoco** (una notifica o la dettatura di sistema prende lo schermo): la luce viene rilasciata subito. Riprendendo il fuoco durante un'attesa, l'app riapplica l'attesa solo se lo stato è ancora in attesa.
 - **Nessun timer orfano**: `stop_timers()` e `light_release()` cancellano il timer della luce e spengono la luce forzata.
 
 ## Impostazioni
@@ -26,7 +27,7 @@ Pagina Impostazioni dell'app Pebble (le stesse scelte sono anche della pagina di
 
 ## Dove sta nel codice
 
-- `app/src/c/main.c`: `light_hold`, `light_answer`, `light_release`, `settings_apply`, `focus_changed`, `set_state`, `inbox_received` (messaggio `LIGHT`), `window_unload`.
+- `app/src/c/main.c`: `light_hold`, `light_done`, `light_release`, `settings_apply`, `focus_changed`, `set_state`, `inbox_received` (messaggio `LIGHT`), `window_unload`.
 - `js/src/index.js`: `LIGHT_CHOICES`, `loadSettings`, `sendSettings`, `configAction` (`action: "settings"`).
 - `js/src/config-page.js`: menu a tendina Luce (senza opzione colore).
 

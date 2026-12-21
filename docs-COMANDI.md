@@ -37,8 +37,10 @@ Nessun doppio click fisico: il sistema non assegna un doppio click e non è stat
   pan/swipe, `test/ui-test.c`).
 - **Invio automatico**: finita la dettatura il messaggio parte da solo. Durante l'attesa si vedono Bot, stato
   inviato dal telefono, tre punti e la domanda appena dettata.
-- **Cambio Bot dalla Home**: si può scorrere in fretta; il telefono viene avvisato una sola volta, 450 ms dopo
-  l'ultimo cambio (subito, se si esce con BACK).
+- **Cambio Bot**: è immediato e avviene solo sull'orologio. 900 ms dopo l'ultimo cambio il telefono viene avvisato,
+  aspetta altri 600 ms e fa una sola richiesta in silenzio: l'orologio riceve qualcosa solo se c'è una domanda o una
+  risposta nuova. Ogni comando porta l'`ID` del suo Bot, quindi un messaggio non può finire al Bot sbagliato; le
+  notizie su un Bot diverso da quello scelto vengono ignorate.
 - **Pan verticale**: cambio pagina/Bot se |Δy| ≥ 24 px oppure se |Δy| ≥ 12 px con |velocità y|
   ≥ 350 px/s; un gesto cambia una sola pagina/Bot. Il contenuto non segue il dito in tempo reale:
   al rilascio il testo scorre per tutta la pagina in 380 ms.

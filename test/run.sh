@@ -9,5 +9,7 @@ trap 'rm -rf "$out"; rm -f ./.client-test.mjs' EXIT
 cp "$out/test.mjs" ./.client-test.mjs
 node ./.client-test.mjs
 echo
+node ./select-test.js
+echo
 "${CC:-gcc}" -std=c99 -Wall -Wextra -Werror -I ../app/src/c ui-test.c -o "$out/ui-test"
 "$out/ui-test"

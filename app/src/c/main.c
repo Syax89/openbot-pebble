@@ -40,7 +40,7 @@ enum { SCR_HOME = UI_SCR_HOME, SCR_LISTEN = UI_SCR_LISTEN, SCR_WAIT = UI_SCR_WAI
 #define TAIL_PX 6             // room under the last line for the tails of p, g, q
 
 #define PAGE_ANIM_MS 380
-#define SELECT_DELAY_MS 450   // Bots can be flicked through; the phone is asked once, at the end
+#define SELECT_DELAY_MS 900   // Bots can be flicked through; the phone is told once, at the end
 #define REPEAT_MS 220
 #define LONG_PRESS_MS UI_LONG_PRESS_MS
 #define LONG_MOVE_PX UI_LONG_MOVE_PX
@@ -70,7 +70,8 @@ static int s_lh24 = 24, s_lh18 = 21;  // measured line heights (24 regular, 18 b
 static int s_page;            // current page, 0-based
 static bool s_list;           // Bots lined up as a list
 static int s_list_row;
-static bool s_linking;        // a Bot was just picked on Home and the phone is checking it
+static bool s_picked;         // a Bot was picked here: news about any other Bot is out of date
+static int s_select_tries;
 static int s_body_scr = -1;   // screen the page text was laid out for
 static int s_body_y;          // its place
 static int s_body_dy;         // how far below its place the page text is
@@ -102,7 +103,6 @@ static bool card_mode(void) {
 
 static int screen_now(void) {
   if (s_list) return SCR_LIST;
-  if (s_linking) return SCR_HOME;
   if (s_state == STATE_BUSY) return strcmp(s_status, "Invio") == 0 ? SCR_LISTEN : SCR_WAIT;
   if (s_state == STATE_ERROR) return SCR_ERROR;
   if (s_state == STATE_SETUP) return SCR_SETUP;
@@ -178,9 +178,8 @@ static void refresh(void) {
   v.up = v.page > 0;
   v.down = v.page + 1 < v.pages;
   if (scr == SCR_HOME) {
-    bool busy = s_state == STATE_BUSY;
-    v.icon = busy ? SCENE_ICON_NONE : SCENE_ICON_MIC;
-    v.card = busy ? "Mi collego" : "Parla";
+    v.icon = SCENE_ICON_MIC;
+    v.card = "Parla";
   } else if (scr == SCR_ANSWER) {
     v.icon = s_state == STATE_ASKING ? SCENE_ICON_NONE : SCENE_ICON_MIC;
   } else if (scr == SCR_ERROR || scr == SCR_SETUP) {
@@ -266,7 +265,9 @@ static void light_hold(void) {
   s_light_timer = app_timer_register((uint32_t)s_light_secs * 1000, light_expired, NULL);
 }
 
-static void light_answer(void) {
+// End of a wait. light_enable(false) alone would switch the screen off at once, even right after a
+// button press: start the normal interaction time again.
+static void light_done(void) {
   light_release();
   light_enable_interaction();  // neutral light with the user's own backlight time; no per-Bot colour
 }
@@ -447,16 +448,11 @@ static void set_state(int state, const char *status) {
     strncpy(s_status, status, sizeof(s_status) - 1);
     s_status[sizeof(s_status) - 1] = '\0';
   }
-  // Still "home" while the picked Bot is being checked; anything else ends that.
-  if (state != STATE_BUSY || strcmp(s_status, "Mi collego") != 0) s_linking = false;
-  if (state == STATE_SETUP) s_list = false;
+  if (state == STATE_SETUP) s_list = s_picked = false;
   if (state != STATE_BUSY) s_said[0] = '\0';
   if (changed) {
     if (state == STATE_BUSY) light_hold();
-    else if (previous == STATE_BUSY) {
-      if (state == STATE_REPLY || state == STATE_ASKING) light_answer();
-      else light_release();
-    }
+    else if (previous == STATE_BUSY) light_done();
   }
   if (state == STATE_ERROR) {
     if (status && strcmp(status, "Scegli Bot") == 0) s_error_action = ERR_MENU;
@@ -504,6 +500,9 @@ static bool send_cmd(int cmd, const char *text) {
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) != APP_MSG_OK) return false;
   dict_write_int32(out, MESSAGE_KEY_CMD, cmd);
+  // Every command names the Bot it is for, so the phone can never act on the previous one.
+  if (s_picked && s_agent_index < s_agent_count && s_agent_ids[s_agent_index][0] &&
+      dict_write_cstring(out, MESSAGE_KEY_ID, s_agent_ids[s_agent_index]) != DICT_OK) return false;
   // The outbox (1280 B) is larger than the dictation buffer (1024 B), so this always fits.
   if (text && dict_write_cstring(out, MESSAGE_KEY_TEXT, text) != DICT_OK) return false;
   return app_message_outbox_send() == APP_MSG_OK;
@@ -547,25 +546,29 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   Tuple *t = dict_find(iter, MESSAGE_KEY_AGENTS);
   if (t) {
+    char picked[ID_LEN] = "";
+    if (s_picked && s_agent_index < s_agent_count) strcpy(picked, s_agent_ids[s_agent_index]);
+    int old_index = s_agent_index, old_count = s_agent_count;
     parse_agents(t->value->cstring);
     Tuple *i = dict_find(iter, MESSAGE_KEY_INDEX);
-    if (i && i->value->int32 >= 0 && i->value->int32 < s_agent_count && !s_select_timer) s_agent_index = i->value->int32;
+    if (i && i->value->int32 >= 0 && i->value->int32 < s_agent_count) s_agent_index = i->value->int32;
+    for (int k = 0; picked[0] && k < s_agent_count; k++) {
+      if (strcmp(s_agent_ids[k], picked) == 0) s_agent_index = k;
+    }
     if (s_agent_index >= s_agent_count) s_agent_index = 0;
     if (s_list_row >= s_agent_count) s_list_row = s_agent_count > 0 ? s_agent_count - 1 : 0;
     if (s_agent_count == 0) s_list = false;
-    scene_ring_reset(s_list ? s_list_row : s_agent_index);
+    // Same place in the same list: leave a turn of the ring alone.
+    if (s_agent_index != old_index || s_agent_count != old_count) scene_ring_reset(s_list ? s_list_row : s_agent_index);
     refresh();
     return;
   }
   Tuple *state = dict_find(iter, MESSAGE_KEY_STATE);
   if (!state) return;
   int next = state->value->int32;
-  // Still flicking through Bots: news about the previous one is out of date.
-  if (s_select_timer) {
-    if (next != STATE_SETUP) return;
-    app_timer_cancel(s_select_timer);
-    s_select_timer = NULL;
-  }
+  Tuple *id = dict_find(iter, MESSAGE_KEY_ID);
+  if (s_picked && id && next != STATE_SETUP && s_agent_index < s_agent_count && s_agent_ids[s_agent_index][0] &&
+      strcmp(id->value->cstring, s_agent_ids[s_agent_index]) != 0) return;
   Tuple *agent = dict_find(iter, MESSAGE_KEY_AGENT);
   if (agent) {
     strncpy(s_agent, agent->value->cstring, sizeof(s_agent) - 1);
@@ -590,14 +593,28 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if (fresh_answer) vibes_double_pulse();
 }
 
+static void select_later(uint32_t ms);
+
 static void outbox_failed(DictionaryIterator *iter, AppMessageResult reason, void *context) {
+  Tuple *cmd = iter ? dict_find(iter, MESSAGE_KEY_CMD) : NULL;
+  if (cmd && cmd->value->int32 == CMD_SELECT) {  // no harm done: the next command names the Bot anyway
+    if (!s_select_timer && s_select_tries < 3) select_later(1000);
+    return;
+  }
   cancel_watchdog();
   enter_error("Il telefono non risponde.", true);
 }
 
 // ---- dictation ----
 
+static void select_cancel(void) {
+  if (!s_select_timer) return;
+  app_timer_cancel(s_select_timer);
+  s_select_timer = NULL;
+}
+
 static void send_said(const char *text) {
+  select_cancel();  // the message itself names the Bot
   s_home = false;
   s_text[0] = '\0';
   // Cut on a whole UTF-8 character; the card shows two lines anyway.
@@ -650,6 +667,7 @@ static void retry_hello(void) {
     set_state(STATE_ERROR, "Ricontrolla");
     return;
   }
+  select_cancel();
   set_text("");
   set_state(STATE_BUSY, "Controllo");
   if (send_cmd(CMD_HELLO, NULL)) {
@@ -682,10 +700,17 @@ static void start_dictation(void) {
 
 // ---- choosing a Bot ----
 
+// Changing Bot is local and instant. Once the choice settles the phone is told, in silence, so it can
+// look for a new answer; if that fails nothing breaks, because every command names its Bot.
 static void select_send(void *data) {
   s_select_timer = NULL;
-  if (send_cmd(CMD_SELECT, s_agent_ids[s_agent_index])) arm_watchdog(55000);
-  else enter_error("Il telefono non risponde.", true);
+  s_select_tries++;
+  if (!send_cmd(CMD_SELECT, s_agent_ids[s_agent_index]) && s_select_tries < 3) select_later(1000);
+}
+
+static void select_later(uint32_t ms) {
+  if (s_select_timer) app_timer_cancel(s_select_timer);
+  s_select_timer = app_timer_register(ms, select_send, NULL);
 }
 
 // Do not lose the choice when leaving within SELECT_DELAY_MS.
@@ -710,11 +735,12 @@ static void choose_agent(int row, int direction) {
   s_bot = s_agent_bots[row] & 3;
   s_home = true;
   s_text[0] = '\0';
-  s_linking = true;
+  s_picked = true;
+  s_select_tries = 0;
   cancel_watchdog();
-  if (s_select_timer) app_timer_cancel(s_select_timer);
-  s_select_timer = app_timer_register(SELECT_DELAY_MS, select_send, NULL);
-  set_state(STATE_BUSY, "Mi collego");
+  light_enable_interaction();
+  select_later(SELECT_DELAY_MS);
+  set_state(STATE_READY, "Premi per parlare");
 }
 
 // ---- gestures ----
@@ -731,7 +757,7 @@ static void choose_agent(int row, int direction) {
 //  starts a dictation.
 
 static void menu_open(void) {
-  if ((s_state == STATE_BUSY && !s_linking) || s_state == STATE_SETUP || s_agent_count == 0) {
+  if (s_state == STATE_BUSY || s_state == STATE_SETUP || s_agent_count == 0) {
     vibes_short_pulse();
     return;
   }
@@ -762,6 +788,7 @@ static void list_move(int rows) {
     return;
   }
   s_list_row = row;
+  light_enable_interaction();
   scene_ring_to(row, 0);
 }
 
@@ -820,7 +847,7 @@ static void switch_agent(int delta) {
     list_move(delta);
     return;
   }
-  if (!(s_state == STATE_READY || s_linking) || card_mode() || s_agent_count <= 1) {
+  if (s_state != STATE_READY || card_mode() || s_agent_count <= 1) {
     vibes_short_pulse();
     return;
   }
@@ -1051,6 +1078,7 @@ static void window_load(Window *window) {
   // The shapes travel over the page text and under the clock.
   s_stage = scene_create(b);
   layer_add_child(root, s_stage);
+  layer_add_child(root, scene_create_ink(b));
   layer_add_child(root, sbl);
   window_set_click_config_provider(window, click_config);
 

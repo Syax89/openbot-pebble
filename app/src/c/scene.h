@@ -26,6 +26,7 @@ void scene_body_gone(void);         // the page text has left the screen
 
 Layer *scene_create_back(GRect frame);  // goes under the page text; scene_destroy frees it too
 Layer *scene_create(GRect frame);
+Layer *scene_create_ink(GRect frame);   // goes on top of everything: deepens the pastels
 void scene_destroy(void);
 void scene_apply(const SceneView *view);
 void scene_body_enter(void);        // new page text: bring it in from below
