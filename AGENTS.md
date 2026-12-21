@@ -53,4 +53,4 @@ Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `wa
 4. Update the documents that the change makes untrue.
 5. Report plainly what you tested and what you did not. The emulator is not the watch: colour, smoothness, battery and touch need a real one.
 
-Do not publish to the appstore, change the licence, merge to `main` or rewrite history unless the owner asks.
+Do not publish to the appstore, start or change `.github/workflows/publish.yml`, change the licence, merge to `main` or rewrite history unless the owner asks.

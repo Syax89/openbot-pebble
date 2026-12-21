@@ -24,3 +24,9 @@ test/signal-key.sh
 ## Licence of your work
 
 By contributing you agree to share your work under this project's [licence](LICENSE): free for any noncommercial use. Only send work that is yours to share.
+
+## Releases (owner only)
+
+1. Raise `version` in `watch/package.json` and `phone/package.json`: the store never takes the same number twice.
+2. Merge to `main`, then open *Actions > Publish > Run workflow*.
+3. `check` builds and tests the connection, `draft` uploads without showing it, `publish` makes it live at once.
