@@ -10,7 +10,7 @@
     "@stablelib/gcm": "1.0.2",
     "@stablelib/hkdf": "1.0.1",
     "@stablelib/hmac": "1.0.1",
-    "@stablelib/sha256": "1.0.1",
+    "@stablelib/sha256": "2.0.3",
     "@stablelib/x25519": "1.0.3"
   },
   "devDependencies": {
