@@ -46,7 +46,7 @@ jobs:
           python-version: "3.13"
       - name: Install the Pebble SDK
         run: |
-          pip install pebble-tool==5.5.0
+          pip install pebble-tool==5.5.0 uv==0.14.0  # the SDK installer needs uv
           pebble sdk install 4.44 < /dev/null
       - name: Build
         id: build

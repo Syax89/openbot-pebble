@@ -3,6 +3,14 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
   - package-ecosystem: npm
     directory: /phone
     schedule: { interval: monthly }
+    # One proposal for all. Major versions change how cryptography is loaded: move to them by hand, with test/signal-key.sh.
+    groups:
+      libraries: { patterns: ["*"] }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
