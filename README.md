@@ -26,11 +26,11 @@ Nothing blinks in or out: every shape, word and number travels to its next place
 
 You need a Pebble Time 2, an OpenBot account and your own OpenBot server, switched on.
 
-1. Open [`dist/Wink-5.4.1.pbw`](dist/Wink-5.4.1.pbw) on your phone with the Pebble app.
+1. Open [`dist/Wink-5.5.1.pbw`](dist/Wink-5.5.1.pbw) on your phone with the Pebble app.
 2. Open Wink's settings and sign in with your OpenBot email and the code you receive.
 3. Press SELECT and talk.
 
-Wink speaks English and Italian, following your phone.
+Wink speaks English, Italian, German, French and Spanish, following your phone. With any other language it uses English.
 
 <details><summary><b>Build it yourself</b></summary>
 

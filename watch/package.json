@@ -1,7 +1,7 @@
 {
   "name": "wink-for-openbot",
   "author": "Simone",
-  "version": "5.4.1",
+  "version": "5.5.1",
   "keywords": [
     "pebble-app"
   ],
@@ -49,8 +49,7 @@
         "name": "Internet",
         "parameters": {
           "domains": [
-            "api.openbot.run",
-            "signal.openbot.run"
+            "openbot.run"
           ]
         },
         "reason": "To talk to your own OpenBot agents",

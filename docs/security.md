@@ -11,6 +11,8 @@ watch ──Bluetooth──▶ Pebble app on the phone ──▶ api.openbot.run
 
 Requests and answers are encrypted between the phone and your server. OpenBot's services see who connects, when and how much, not what is said. Your speech becomes text through the Pebble's own dictation service.
 
+The relay has several addresses (`signal`, `signal1`, `signal-us` and others) and the account service picks one. That is why the package asks permission for `openbot.run`, which covers its subdomains: the Pebble app blocks any address that is not declared, and a WebSocket fails at once instead of waiting for the user's answer. Wink's own code accepts relay addresses under `openbot.run` only.
+
 ## Sign-in and server key
 
 1. You sign in with email and code. The account token is used for the steps below and never stored.

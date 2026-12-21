@@ -7,7 +7,7 @@ function send(m){q.push(m);pump();}
 function show(s,st,t){var m={STATE:s,STATUS:st,AGENT:A[cur][0],BOT:A[cur][1],ID:"id"+cur};if(t!==undefined)m.TEXT=t;send(m);}
 function later(ms,f){var g=gen;setTimeout(function(){if(g===gen)f();},ms);}
 function hello(first){gen++;show(S.BUSY,"Mi collego");later(first?1500:900,function(){send({AGENTS:A.map(function(a,i){return a[0]+"\tid"+i+"\t"+a[1];}).join("\n"),INDEX:cur});show(S.READY,"Premi per parlare","");});}
-Pebble.addEventListener("ready",function(){send({LIGHT:60,LANG:0});hello(true);});
+Pebble.addEventListener("ready",function(){send({LIGHT:60,LANG:0/*lang*/});hello(true);});
 Pebble.addEventListener("appmessage",function(e){var p=e.payload;
  if(p.CMD===1)return hello();
  if(p.ID)cur=+String(p.ID).slice(2);

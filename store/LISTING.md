@@ -2,7 +2,7 @@
 
 | Campo | Valore |
 |---|---|
-| File | `dist/Wink-5.4.1.pbw` |
+| File | `dist/Wink-5.5.1.pbw` |
 | Nome | Wink for OpenBot |
 | Categoria | Tools & Utilities |
 | Sito | https://openbot.run/ |
@@ -37,7 +37,7 @@ CONTROLS
 PRIVACY
 Your messages go from your phone to your own server, end-to-end encrypted, through OpenBot's servers. Speech becomes text with your Pebble's own dictation service. The developer of Wink receives nothing: no accounts, no analytics. Your sign-in is stored on your phone, not encrypted. If you lose the phone, remove "Pebble Time 2" from the linked devices in OpenBot.
 
-English and Italian.
+English, Italian, German, French and Spanish.
 
 ## Descrizione (italiano)
 
