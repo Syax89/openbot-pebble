@@ -43,6 +43,8 @@ var missingAgent = false;
 var agent = loadAgent();
 var generation = 0;
 var pollTimer = null;
+var peekTimer = null;
+var PEEK_DELAY = 600;
 
 function loadAgent() {
   try {
@@ -133,6 +135,7 @@ function botOf(a) {
 
 function show(state, status, text) {
   var msg = { STATE: state, STATUS: status, AGENT: watchText(agent ? agent.name : "OpenBot").substr(0, 28), BOT: botOf(agent) };
+  if (agent) msg.ID = agent.id;
   if (text !== undefined) msg.TEXT = text;
   toWatch(msg);
 }
@@ -239,6 +242,8 @@ function askingText(wait) {
 
 function stopPolling() {
   generation++;
+  if (peekTimer !== null) clearTimeout(peekTimer);
+  peekTimer = null;
   if (pollTimer !== null) clearTimeout(pollTimer);
   pollTimer = null;
 }
@@ -270,6 +275,47 @@ function hello() {
     }
     showIdle(a);
   });
+}
+
+/* The watch names the Bot of every command: follow it before doing anything else.
+   Returns false when that Bot is no longer there. */
+function follow(id) {
+  if (!id || (agent && agent.id === id)) return true;
+  for (var i = 0; i < agents.length; i++) if (agents[i].id === id) { saveAgent(agents[i]); return true; }
+  if (agents.length > 0) return false;
+  saveAgent({ id: id, name: agent ? agent.name : "OpenBot" });  /* list not loaded yet: the next refresh checks it */
+  return true;
+}
+
+function botGone() {
+  /* No ID here: the watch must show this whatever Bot it is on. */
+  toWatch({ STATE: STATE.ERROR, STATUS: "Scegli Bot", TEXT: "Quel Bot non c'è più.\nScegline un altro dalla lista." });
+}
+
+/* A Bot was picked on the watch, which already shows it. Look in silence for a question or a new
+   answer: one request when the scrolling stops, and no message at all if there is nothing new. */
+function peek() {
+  stopPolling();
+  var mine = generation;
+  peekTimer = setTimeout(function () {
+    peekTimer = null;
+    if (!client.creds()) return showError({ code: "signed_out" });
+    client.refresh(function (err, snapshot) {
+      if (mine !== generation) return;
+      if (err) {
+        if (err.code === "signed_out" || err.code === "session_ended") showError(err);
+        return;  /* anything else shows up when the user speaks */
+      }
+      var a = takeAgents(snapshot);
+      if (!a) return showIdle(a);
+      if (a.state === "waiting") return showIdle(a);
+      if (a.state === "working") return watchReply(mine, { reply: a.reply, updatedAt: a.updatedAt }, Date.now(), true, "", true);
+      if (a.reply && hasUnseenReply(agent, a.reply, a.updatedAt)) {
+        markSeen(agent, a.reply, a.updatedAt);
+        show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || "(Risposta senza testo: guardala su OpenBot.)");
+      }
+    });
+  }, PEEK_DELAY);
 }
 
 function say(text) {
@@ -306,10 +352,11 @@ function say(text) {
   });
 }
 
-function watchReply(mine, base, since, sawWork, said) {
+/* quiet: the user is on Home, so only a question or an answer may change the screen. */
+function watchReply(mine, base, since, sawWork, said, quiet) {
   var shownReply = null, shownStatus = "", settledAt = 0, errors = 0, lastBeat = Date.now();
   function status(text) {
-    if (text === shownStatus) return;
+    if (quiet || text === shownStatus) return;
     shownStatus = text;
     if (said) { show(STATE.BUSY, text, said); said = ""; } else show(STATE.BUSY, text);
   }
@@ -328,7 +375,8 @@ function watchReply(mine, base, since, sawWork, said) {
         toWatch({ STATE: STATE.BUSY, STATUS: shownStatus, BOT: botOf(agent) });
       }
       if (err) {
-        if (err.code === "session_ended" || err.code === "signed_out" || ++errors >= 6) return showError(err);
+        if (err.code === "session_ended" || err.code === "signed_out" || (++errors >= 6 && !quiet)) return showError(err);
+        if (errors >= 6) return;
         return later();
       }
       errors = 0;
@@ -364,7 +412,7 @@ function watchReply(mine, base, since, sawWork, said) {
       /* Keep listening a little after a reply: agents often send a second message. */
       if (settledAt && now - settledAt > 90000) return;
       if (now - since > 15 * 60000) {
-        if (shownReply === null) show(STATE.READY, "Premi per parlare", "Ci sta mettendo un po'. Riapri l'app più tardi: trovi qui la risposta.");
+        if (shownReply === null && !quiet) show(STATE.READY, "Premi per parlare", "Ci sta mettendo un po'. Riapri l'app più tardi: trovi qui la risposta.");
         return;
       }
       later();
@@ -461,20 +509,10 @@ Pebble.addEventListener("ready", function () {
 
 Pebble.addEventListener("appmessage", function (e) {
   var p = e.payload || {};
+  if (p.CMD === CMD.SELECT) return follow(String(p.TEXT || "")) ? peek() : botGone();
+  if (!follow(p.ID ? String(p.ID) : "")) return botGone();
   if (p.CMD === CMD.HELLO) return hello();
   if (p.CMD === CMD.SEND && p.TEXT) return say(String(p.TEXT));
-  if (p.CMD === CMD.SELECT) {
-    var wanted = String(p.TEXT || ""), chosen = null;
-    for (var k = 0; k < agents.length; k++) if (agents[k].id === wanted) chosen = agents[k];
-    if (chosen) {
-      saveAgent(chosen);
-      hello();
-    } else if (agents.length > 0) {
-      show(STATE.ERROR, "Scegli Bot", "Quel Bot non c'è più.\nScegline un altro dalla lista.");
-    } else {
-      show(STATE.ERROR, "Ricontrolla", "Nessun Bot disponibile.\nApri OpenBot sul telefono, crea o collega un Bot, poi premi Ricontrolla.");
-    }
-  }
 });
 
 Pebble.addEventListener("configmessage", function (e) {

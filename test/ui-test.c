@@ -39,6 +39,23 @@ int main(void) {
   IS(ui_pan_action(UI_SCR_HOME, -12, -400, 0), UI_ACT_BOT_NEXT);
   IS(ui_pan_action(UI_SCR_HOME, 12, 400, 0), UI_ACT_BOT_PREV);
 
+  /* List: highlighted row centred at y=124, rows 56 px apart; it does not go round. */
+  IS(ui_select_action(UI_SCR_LIST), UI_ACT_LIST_PICK);
+  IS(ui_move_action(UI_SCR_LIST, 1, 0), UI_ACT_BOT_NEXT);
+  IS(ui_long_action(UI_SCR_LIST), UI_ACT_NONE);
+  IS(ui_tap_action(UI_SCR_LIST, 170, 114, 3), UI_ACT_NONE);
+  IS(ui_list_row(1, 3, 124), 1);
+  IS(ui_list_row(1, 3, 96), 1);
+  IS(ui_list_row(1, 3, 95), 0);
+  IS(ui_list_row(1, 3, 151), 1);
+  IS(ui_list_row(1, 3, 152), 2);
+  IS(ui_list_row(2, 3, 180), -1);
+  IS(ui_list_row(0, 3, 70), -1);
+  IS(ui_list_row(1, 3, 30), -1);
+  IS(ui_list_drag(-24), 1);
+  IS(ui_list_drag(-120), 2);
+  IS(ui_list_drag(60), -1);
+
   /* Listen/Wait: only BACK (handled in main.c); no taps or double dictation. */
   IS(ui_tap_action(UI_SCR_LISTEN, 83, 196, 3), UI_ACT_NONE);
   IS(ui_tap_action(UI_SCR_LISTEN, 170, 114, 3), UI_ACT_NONE);  /* sending has no action bar */

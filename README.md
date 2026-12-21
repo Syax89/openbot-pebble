@@ -6,9 +6,9 @@ Progetto personale, non ufficiale. Funziona solo su Pebble Time 2 (piattaforma `
 
 ## Stato
 
-- Ultima versione: **v4 «Rubrica vocale»**, in `dist/OpenBot-Pebble-v4.pbw` (le v2 e v3 sono solo archivio).
+- Ultima versione: **v5.2 «Forme»**, in `dist/OpenBot-Pebble-v5.2.pbw` (le versioni precedenti sono solo archivio).
 - Provata con i test automatici e nell'emulatore.
-- **Da provare sull'orologio vero:** touch, vibrazioni, retroilluminazione, resa grafica e uscita dalle impostazioni sul telefono.
+- **Da provare sull'orologio vero:** touch, vibrazioni, retroilluminazione, resa grafica, fluidità e uscita dalle impostazioni sul telefono.
 
 ## Cosa fa
 
@@ -34,7 +34,7 @@ Usa lo stesso protocollo del client orologio di OpenBot, riscritto in JavaScript
 
 ## Installazione
 
-1. Apri `dist/OpenBot-Pebble-v4.pbw` sul telefono con l'app Pebble.
+1. Apri `dist/OpenBot-Pebble-v5.2.pbw` sul telefono con l'app Pebble.
 2. Nelle impostazioni dell'app entra con email e codice.
 
 **Attenzione:** il pacchetto contiene la chiave pubblica di un server preciso. Per usarlo con un altro server va ricompilato.
@@ -66,7 +66,7 @@ git clone https://github.com/openbot-hub/openbot upstream/openbot
 | `app/` | App dell'orologio (C) |
 | `js/` | Parte sul telefono (JavaScript) |
 | `test/` | Test |
-| `tools/` | Generazione delle immagini |
+| `tools/` | Generazione delle forme e dell'icona |
 | `dist/` | Pacchetti `.pbw` e schermate |
 | `design*/`, `mockup-simone/` | Proposte grafiche |
 | `v1-archivio/` | Prima versione |
