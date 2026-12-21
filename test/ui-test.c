@@ -1,4 +1,4 @@
-/* Host test for the pure UI command logic in app/src/c/ui_logic.h (used by main.c). */
+/* Host test for the pure UI command logic in watch/src/c/ui_logic.h (used by main.c). */
 #include <stdio.h>
 #include "ui_logic.h"
 

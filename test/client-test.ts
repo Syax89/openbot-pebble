@@ -1,6 +1,6 @@
 /* End-to-end: PKJS client (the code that ships) against OpenBot's official crypto and decoders. */
 import { startMock } from "./mock-server";
-import { build } from "../js/node_modules/esbuild/lib/main.js";
+import { build } from "../phone/node_modules/esbuild/lib/main.js";
 import { createRequire } from "node:module";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,8 +12,8 @@ const mock = await startMock(PORT, { thinkMs: 500 });
 const dir = mkdtempSync(join(tmpdir(), "pebble-openbot-test-"));
 const out = join(dir, "client.cjs");
 await build({
-  entryPoints: ["../js/src/client.js"], bundle: true, platform: "browser", format: "iife", globalName: "OB", outfile: out,
-  define: { __AUTH_URL__: JSON.stringify(`http://127.0.0.1:${PORT}`), __TEST_BUILD__: "true", __HOST_WATCH_KEY__: JSON.stringify(mock.publicKey) },
+  entryPoints: ["../phone/src/client.js"], bundle: true, platform: "browser", format: "iife", globalName: "OB", outfile: out,
+  define: { __AUTH_URL__: JSON.stringify(`http://127.0.0.1:${PORT}`), __TEST_BUILD__: "true", __HOST_WATCH_KEY__: '""' },
   logLevel: "error",
 });
 
@@ -39,6 +39,7 @@ let failures = 0;
 const check = (ok: boolean, name: string) => { console.log(`${ok ? "  ok  " : " FAIL "} ${name}`); if (!ok) failures++; };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+check(!client.setHostKey("ciao") && !client.setHostKey("B" + "A".repeat(86)) && client.hostKey() === "", "build pubblica: nessuna chiave dentro, chiavi non valide rifiutate");
 let r: any = await call((cb) => client.verifyCode("challenge-test", "123456", cb));
 check(r.err?.code === "no_entropy", "senza entropia non genera chiavi (e non consuma il codice)");
 data.set("openbot.rng", Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex"));
@@ -52,6 +53,10 @@ check(!r.err && !!client.creds(), "codice giusto: sessione orologio creata");
 check(![...data.values()].join("|").includes("account-token-test"), "il token dell'account NON viene salvato");
 check(!mock.state.loggedOut, "la sessione madre resta attiva dopo il successo");
 
+check(client.creds().hosts.length > 0, "accesso riuscito anche se il server non dà la chiave");
+r = await call((cb) => client.refresh(cb));
+check(r.err?.code === "no_key", "senza chiave del server non invia nulla");
+check(client.setHostKey('{"publicKey":"' + mock.publicKey + '","privateKey":"x"}') && client.hostKey() === mock.publicKey, "chiave riconosciuta anche incollando tutto il file");
 r = await call((cb) => client.refresh(cb));
 check(!r.err && r.v.agents.length === 3, "refresh cifrato: il codice ufficiale apre la richiesta, noi apriamo la risposta");
 check(mock.state.tickets === 1, "un ticket emesso (firma verificata dal codice ufficiale)");
@@ -91,6 +96,7 @@ check(!client.creds(), "Esci cancella token e chiave dal telefono");
 /* 300 sealed requests: no repeated ephemeral key or IV. */
 mock.state.ended = false;
 data.set("openbot.rng", "ab".repeat(32));
+client.setHostKey(mock.publicKey);
 r = await call((cb) => client.verifyCode("challenge-test", "123456", cb));
 const seen = new Set<string>();
 const realFetch = globalThis.fetch;

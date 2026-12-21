@@ -1,0 +1,61 @@
+{
+  "name": "wink-for-openbot",
+  "author": "Simone",
+  "version": "5.4.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Wink",
+    "uuid": "7f3a2c91-5b64-4e0d-9a18-c2d6e4b7a530",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery"
+    ],
+    "capabilities": [
+      "configurable"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "CMD",
+      "TEXT",
+      "STATE",
+      "STATUS",
+      "AGENT",
+      "AGENTS",
+      "INDEX",
+      "BOT",
+      "LIGHT",
+      "ID",
+      "LANG"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu-icon.png",
+          "menuIcon": true
+        }
+      ]
+    },
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.openbot.run",
+            "signal.openbot.run"
+          ]
+        },
+        "reason": "To talk to your own OpenBot agents",
+        "required": true
+      }
+    ]
+  }
+}

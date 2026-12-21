@@ -8,14 +8,14 @@ global.XMLHttpRequest = function () {};
 global.Pebble = { addEventListener: (n, f) => { on[n] = f; }, sendAppMessage: (m, ok) => { sent.push(m); setTimeout(ok, 5); }, openURL() {} };
 Module._load = function (name, ...rest) {
   if (name === "./client") return { createClient: () => ({
-    creds: () => ({}), clear() {},
+    creds: () => ({}), hostKey: () => "k", clear() {},
     refresh: (cb) => { refreshes++; setTimeout(() => (failWith ? cb(failWith) : cb(null, { state: "ready", agents: bots.map((b) => ({ ...b })) })), 30); },
     send: (id, text, mid, cb) => { sends.push(id); setTimeout(cb, 10); },
   }) };
   if (name === "./crypto") return { uuid4: () => "u", addEntropy() {} };
   return real.call(this, name, ...rest);
 };
-require(path.join(__dirname, "../js/src/index.js"));
+require(path.join(__dirname, "../phone/src/index.js"));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const watch = (p) => on.appmessage({ payload: p });
 const reset = () => { sent.length = 0; refreshes = 0; sends = []; };
