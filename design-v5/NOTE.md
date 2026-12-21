@@ -39,3 +39,9 @@ quindi uno o due pixel ogni quattro prendono il colore più forte (`draw_ink` in
 - Le forme sono 48 raggi (`tools/make-shapes.py`), così ognuna può trasformarsi in un'altra.
 - Il timer è fermo quando nulla si muove. In attesa ridisegna ogni 66 ms per trattini e scheggia: è più della v4
   (300 ms), quindi l'effetto sulla batteria va misurato al polso.
+
+## Icona
+
+Un orologio che parla: il cinturino in basso è la punta a fulmine di un fumetto e il quadrante fa l'occhiolino.
+Il menu dell'orologio mostra le icone senza colore, quindi quella da 25×25 è disegnata a mano in bianco e nero
+(`app/resources/images/menu-icon.png`). Le versioni a colori sono in `icona/`. Tutto da `tools/make-icon.py`.
