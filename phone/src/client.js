@@ -7,6 +7,7 @@
  */
 var C = require("./crypto");
 var HK = require("./host-key");
+var createVault = require("./vault");
 
 /* Build-time constants (see build.sh). */
 var AUTH_URL = __AUTH_URL__;
@@ -24,8 +25,8 @@ function fail(code, status) {
   return { code: code, status: status || 0 };
 }
 
-/* socketFactory(url) opens a WebSocket; without it the server key must be typed by hand. */
-function createClient(store, xhrFactory, language, socketFactory) {
+/* vault keeps the session (vault.js). socketFactory(url) opens a WebSocket; without it the server key must be typed by hand. */
+function createClient(store, vault, xhrFactory, language, socketFactory) {
   var tickets = {};
 
   /* Key of one server: the one it gave us at sign-in, else the one typed in the settings. */
@@ -84,7 +85,7 @@ function createClient(store, xhrFactory, language, socketFactory) {
 
   function loadCreds() {
     try {
-      var c = JSON.parse(store.getItem(CREDS_KEY) || "null");
+      var c = JSON.parse(vault.get() || "null");
       if (c && c.expiresAt && Date.now() > c.expiresAt + DAY_MS) { dropSession(); return null; }  /* a day of grace for a wrong clock */
       if (c && c.watchSessionId && c.token && c.privateKey && c.hosts && c.hosts.length) return c;
     } catch (e) {}
@@ -92,17 +93,17 @@ function createClient(store, xhrFactory, language, socketFactory) {
   }
 
   function saveCreds(c) {
-    store.setItem(CREDS_KEY, JSON.stringify(c));
+    vault.set(JSON.stringify(c));
   }
 
   /* An ended session is of no use to us, but its token and private key do not belong on the phone any more. */
   function dropSession() {
-    store.removeItem(CREDS_KEY);
+    vault.remove();
     tickets = {};
   }
 
   function clear() {
-    store.removeItem(CREDS_KEY);
+    vault.forget();
     store.removeItem(HOST_KEY);  /* the next account may use another server */
     tickets = {};
   }
@@ -133,6 +134,14 @@ function createClient(store, xhrFactory, language, socketFactory) {
     } catch (e) {
       return cb(fail("no_entropy"));
     }
+    /* The key for the session comes first too: without the watch there is nowhere safe to put it. */
+    vault.prepare(function (code2) {
+      if (code2) return cb(fail(code2));
+      verifyWith(deviceId, pair, challengeId, code, cb);
+    });
+  }
+
+  function verifyWith(deviceId, pair, challengeId, code, cb) {
     var body = { challengeId: challengeId, code: code, deviceId: deviceId, deviceName: "Pebble Time 2", platform: "unknown" };
     http("POST", AUTH_URL + "/v1/mobile-auth/email/verify", null, body, function (err, status, json) {
       if (err) return cb(err);
@@ -369,4 +378,4 @@ function createClient(store, xhrFactory, language, socketFactory) {
   };
 }
 
-module.exports = { createClient: createClient, TEST_BUILD: TEST_BUILD };
+module.exports = { createClient: createClient, createVault: createVault, CREDS_KEY: CREDS_KEY, TEST_BUILD: TEST_BUILD };

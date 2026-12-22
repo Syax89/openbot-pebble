@@ -17,7 +17,7 @@ Wink is a Pebble Time 2 app (C) with a phone part (JavaScript) for the agents of
 | State, buttons, touch, messages | `watch/src/c/main.c` |
 | Which button or tap does what | `watch/src/c/ui_logic.h`, then `test/ui-test.c` and `docs/controls.md` |
 | Conversation, texts from the phone | `phone/src/index.js` |
-| Account, relay, encryption | `phone/src/client.js`, `host-key.js`, `crypto.js` |
+| Account, relay, encryption | `phone/src/client.js`, `host-key.js`, `crypto.js`, `vault.js` |
 | Settings page | `phone/src/config-page.js` |
 
 Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `watch/src/c/figures.h` and `phone/src/figures.js` (`tools/make-figures.py`), `watch/src/c/shapes.h` (`tools/make-shapes.py`), `menu-icon.png` (`tools/make-icon.py`), `THIRD_PARTY.txt` (`tools/make-notices.js`, after any change of dependencies).
@@ -42,6 +42,7 @@ Generated, never edit by hand: `watch/src/pkjs/index.js` (`phone/build.sh`), `wa
 ## Security rules
 
 - Never commit keys, tokens, emails, server names or personal packages (`*-personal.pbw`). The public build contains no server key.
+- The session goes through `phone/src/vault.js` only. Never store it, or the watch's key, on the phone in clear.
 - Never log messages, emails, codes, tokens or keys.
 - Do not weaken a check on the server's identity, on keys or on relay addresses, and do not write your own cryptography.
 - Never sign in, send messages or call `openbot.run` in tests. Use the fake phone or a local server.

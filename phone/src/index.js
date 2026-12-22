@@ -8,7 +8,7 @@ var configUrl = require("./config-page");
 
 /* Keep in sync with the enums in src/c/main.c. */
 var STATE = { SETUP: 0, READY: 1, BUSY: 2, REPLY: 3, ERROR: 4, ASKING: 5 };
-var CMD = { HELLO: 1, SEND: 2, SELECT: 3 };
+var CMD = { HELLO: 1, SEND: 2, SELECT: 3, KEY: 4 };
 
 var AGENT_KEY = "openbot.agent";
 var LOGIN_KEY = "openbot.login";
@@ -25,7 +25,8 @@ var LANG = Math.max(0, LANGS.indexOf(String(typeof navigator !== "undefined" && 
 function t(it, en, de, fr, es) { return [en, it, de, fr, es][LANG]; }
 
 var store = localStorage;
-var client = OB.createClient(store, function () { return new XMLHttpRequest(); }, LANGS[LANG],
+var vault = OB.createVault(store, OB.CREDS_KEY, function (text) { toWatch({ KEY: text }); });
+var client = OB.createClient(store, vault, function () { return new XMLHttpRequest(); }, LANGS[LANG],
   typeof WebSocket === "function" || typeof WebSocket === "object" ? function (url) { return new WebSocket(url); } : null);
 
 var SETTINGS_KEY = "openbot.settings";
@@ -176,6 +177,10 @@ var ERRORS = {
   signed_out: LOGIN_HELP,
   session_ended: LOGIN_HELP,
   no_key: KEY_HELP,
+  no_watch: t("L'orologio non risponde. Apri Wink sull'orologio e riprova.", "The watch isn't responding. Open Wink on the watch and try again.",
+    "Die Uhr antwortet nicht. Öffne Wink auf der Uhr und versuche es nochmal.",
+    "La montre ne répond pas. Ouvre Wink sur la montre et réessaie.",
+    "El reloj no responde. Abre Wink en el reloj e inténtalo de nuevo."),
   network: t("Niente internet.", "No internet.",
     "Kein Internet.",
     "Pas d'internet.",
@@ -246,6 +251,15 @@ function errorText(err) {
     "OpenBot meldet einen Fehler (",
     "OpenBot a répondu par une erreur (",
     "OpenBot ha respondido con un error (") + (err.status || err.code) + ").";
+}
+
+/* The watch holds the key to the session: nothing starts before it has answered. */
+function withWatch(then) {
+  if (!vault.locked()) return then();
+  vault.open(function (code) {
+    if (code) return showError({ code: code });
+    then();
+  });
 }
 
 /* Signed in and with a server key? If not, say what is missing. */
@@ -705,25 +719,41 @@ function configAction(m, done) {
 
 Pebble.addEventListener("ready", function () {
   forgetOldReplies();
-  hello();
+  withWatch(hello);
+  /* A session stored in clear by an older version: encrypt it now. If the watch does not answer, next time. */
+  if (!vault.locked() && client.creds()) vault.prepare(function () {});
 });
 
 Pebble.addEventListener("appmessage", function (e) {
   var p = e.payload || {};
+  if (p.CMD === CMD.KEY) return vault.take(String(p.KEY || ""));
+  withWatch(function () { command(p); });
+});
+
+function command(p) {
   if (p.CMD === CMD.SELECT) return follow(String(p.TEXT || "")) ? peek() : botGone();
   if (!follow(p.ID ? String(p.ID) : "")) return botGone();
   if (p.CMD === CMD.HELLO) return hello();
   if (p.CMD === CMD.SEND && p.TEXT) return say(String(p.TEXT));
-});
+}
 
 Pebble.addEventListener("configmessage", function (e) {
-  configAction(e.data, function () {
-    e.respond({ state: pageState() });
+  /* If the watch does not answer, the page says so and changes nothing. */
+  vault.open(function (code) {
+    if (code) notice = ERRORS[code];
+    if (code) return e.respond({ state: pageState() });
+    configAction(e.data, function () {
+      e.respond({ state: pageState() });
+    });
   });
 });
 
 Pebble.addEventListener("showConfiguration", function () {
-  Pebble.openURL(configUrl(pageState()));
+  vault.open(function (code) {
+    if (code) notice = ERRORS[code];
+    Pebble.openURL(configUrl(pageState()));
+    if (code) notice = "";
+  });
 });
 
 Pebble.addEventListener("webviewclosed", function (e) {
@@ -734,7 +764,7 @@ Pebble.addEventListener("webviewclosed", function (e) {
     try { m = JSON.parse(decodeURIComponent(raw)); } catch (y) { return; }
   }
   if (!m || m.action === "done") return;
-  configAction(m, function () {
+  withWatch(function () { configAction(m, function () {
     /* Classic flow: the page is closed, so the outcome is told on the watch. */
     if (client.creds()) {
       if (notice && m.key) show(STATE.SETUP, "Serve l'accesso", notice);
@@ -751,5 +781,5 @@ Pebble.addEventListener("webviewclosed", function (e) {
     "\nRouvre les réglages et saisis le code.",
     "\nVuelve a abrir los ajustes y escribe el código.")
       : notice || ERRORS.signed_out);
-  });
+  }); });
 });
