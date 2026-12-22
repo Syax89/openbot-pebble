@@ -50,6 +50,8 @@ enum { SCR_HOME = UI_SCR_HOME, SCR_LISTEN = UI_SCR_LISTEN, SCR_WAIT = UI_SCR_WAI
 #define PAN_FAR_PX UI_PAN_FAR_PX
 #define PAN_FLICK_PX_S UI_PAN_FLICK_PX_S
 #define TAP_BLOCK_MS 120
+#define LINK_LOST_MS 8000     // how long the phone may be away before a wait is given up
+#define LINK_BACK_MS 3000     // time for the phone to start its part of Wink again
 
 static Window *s_window;
 static Layer *s_stage;
@@ -59,7 +61,8 @@ static ScrollLayer *s_scroll;
 static TextLayer *s_body;
 static DictationSession *s_dictation;
 
-static AppTimer *s_select_timer, *s_watchdog, *s_light_timer;
+static AppTimer *s_select_timer, *s_watchdog, *s_light_timer, *s_link_timer;
+static bool s_no_link;        // the error on screen is about the phone being away: it mends itself
 static time_t s_watchdog_deadline;
 static AppTimer *s_tap_timer, *s_long_timer;
 static Animation *s_page_anim;
@@ -337,8 +340,7 @@ static void page_anim_cancel(bool settle) {
   if (s_page_anim) {
     Animation *a = s_page_anim;
     s_page_anim = NULL;
-    animation_unschedule(a);
-    animation_destroy(a);
+    animation_unschedule(a);  // the system destroys it
   }
   if (settle && s_scroll) {
     scroll_layer_set_content_offset(s_scroll, GPoint(0, -current_page() * s_page_h), false);
@@ -354,7 +356,6 @@ static void page_anim_stopped(Animation *animation, bool finished, void *context
   if (animation != s_page_anim) return;
   s_page_anim = NULL;
   if (s_scroll) scroll_layer_set_content_offset(s_scroll, GPoint(0, -current_page() * s_page_h), false);
-  animation_destroy(animation);
 }
 
 static void goto_page(int page, bool animated) {
@@ -449,6 +450,10 @@ static void stop_timers(void) {
     app_timer_cancel(s_select_timer);
     s_select_timer = NULL;
   }
+  if (s_link_timer) {
+    app_timer_cancel(s_link_timer);
+    s_link_timer = NULL;
+  }
   if (s_watchdog) {
     app_timer_cancel(s_watchdog);
     s_watchdog = NULL;
@@ -482,6 +487,7 @@ static void set_state(int state, const char *status) {
   bool changed = state != s_state;
   int previous = s_state;
   s_state = state;
+  s_no_link = false;
   if (status) {
     strncpy(s_status, status, sizeof(s_status) - 1);
     s_status[sizeof(s_status) - 1] = '\0';
@@ -510,12 +516,27 @@ static void enter_error(const char *text, bool retry) {
   set_state(STATE_ERROR, retry ? "Riprova" : "Indietro");
 }
 
+// Something that asking the phone again can clear.
+static void enter_check(const char *text) {
+  set_text(text);
+  set_state(STATE_ERROR, "Ricontrolla");
+}
+
+static void enter_no_link(void) {
+  enter_check(T("Telefono non collegato.", "Phone not connected.", "Telefon nicht verbunden.", "Téléphone non connecté.", "Teléfono no conectado."));
+  s_no_link = true;
+}
+
+// The phone may have got the message: do not invite the user to say it again.
+static void enter_unsure(void) {
+  enter_check(T("Il telefono non risponde.\nControlla su OpenBot prima di riprovare.", "Phone not responding.\nCheck in OpenBot before trying again.", "Telefon antwortet nicht.\nSieh in OpenBot nach, bevor du es nochmal versuchst.", "Le téléphone ne répond pas.\nVérifie dans OpenBot avant de réessayer.", "El teléfono no responde.\nMira en OpenBot antes de reintentar."));
+}
+
 static void watchdog_fired(void *data) {
   s_watchdog = NULL;
   s_watchdog_deadline = 0;
   if (s_state != STATE_BUSY) return;
-  set_text(T("Il telefono non risponde.\nControlla su OpenBot prima di riprovare.", "Phone not responding.\nCheck in OpenBot before trying again.", "Telefon antwortet nicht.\nSieh in OpenBot nach, bevor du es nochmal versuchst.", "Le téléphone ne répond pas.\nVérifie dans OpenBot avant de réessayer.", "El teléfono no responde.\nMira en OpenBot antes de reintentar."));
-  set_state(STATE_ERROR, "Ricontrolla");
+  enter_unsure();
 }
 
 static void arm_watchdog(uint32_t ms) {
@@ -637,9 +658,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     parse_agents(t->value->cstring);
     Tuple *i = dict_find(iter, MESSAGE_KEY_INDEX);
     if (i && i->value->int32 >= 0 && i->value->int32 < s_agent_count) s_agent_index = i->value->int32;
+    bool found = false;
     for (int k = 0; picked[0] && k < s_agent_count; k++) {
-      if (strcmp(s_agent_ids[k], picked) == 0) s_agent_index = k;
+      if (strcmp(s_agent_ids[k], picked) == 0) {
+        s_agent_index = k;
+        found = true;
+      }
     }
+    // The Bot picked here is gone. Its place now belongs to another one: do not talk to that one in its name.
+    if (picked[0] && !found) s_picked = false;
     if (s_agent_index >= s_agent_count) s_agent_index = 0;
     if (s_list_row >= s_agent_count) s_list_row = s_agent_count > 0 ? s_agent_count - 1 : 0;
     if (s_agent_count == 0) s_list = false;
@@ -687,8 +714,11 @@ static void outbox_failed(DictionaryIterator *iter, AppMessageResult reason, voi
     return;
   }
   if (cmd && cmd->value->int32 == CMD_KEY) return;  // the phone asks again
+  if (s_state != STATE_BUSY) return;  // the answer came anyway, only the receipt was lost
   cancel_watchdog();
-  enter_error(T("Il telefono non risponde.", "Phone not responding.", "Telefon antwortet nicht.", "Le téléphone ne répond pas.", "El teléfono no responde."), true);
+  if (cmd && cmd->value->int32 == CMD_HELLO) enter_check(T("Il telefono non risponde.", "Phone not responding.", "Telefon antwortet nicht.", "Le téléphone ne répond pas.", "El teléfono no responde."));
+  else if (reason == APP_MSG_SEND_TIMEOUT) enter_unsure();
+  else enter_error(T("Il telefono non risponde.", "Phone not responding.", "Telefon antwortet nicht.", "Le téléphone ne répond pas.", "El teléfono no responde."), true);
 }
 
 // ---- dictation ----
@@ -749,8 +779,7 @@ static void dictation_done(DictationSession *session, DictationSessionStatus sta
 
 static void retry_hello(void) {
   if (!connection_service_peek_pebble_app_connection()) {
-    set_text(T("Telefono non collegato.", "Phone not connected.", "Telefon nicht verbunden.", "Téléphone non connecté.", "Teléfono no conectado."));
-    set_state(STATE_ERROR, "Ricontrolla");
+    enter_no_link();
     return;
   }
   select_cancel();
@@ -759,8 +788,28 @@ static void retry_hello(void) {
   if (send_cmd(CMD_HELLO, NULL)) {
     arm_watchdog(55000);
   } else {
-    enter_error(T("Il telefono non risponde.", "Phone not responding.", "Telefon antwortet nicht.", "Le téléphone ne répond pas.", "El teléfono no responde."), true);
+    enter_check(T("Il telefono non risponde.", "Phone not responding.", "Telefon antwortet nicht.", "Le téléphone ne répond pas.", "El teléfono no responde."));
   }
+}
+
+// ---- the phone goes away and comes back ----
+// A short gap is normal and is not shown. After a longer one the wait is over: say so at once instead
+// of leaving the user in front of it, and start again without a press when the phone is back.
+
+static void link_check(void *data) {
+  s_link_timer = NULL;
+  bool connected = connection_service_peek_pebble_app_connection();
+  if (!connected && s_state == STATE_BUSY) {
+    cancel_watchdog();
+    enter_no_link();
+  } else if (connected && s_state == STATE_ERROR && s_no_link) {
+    retry_hello();  // only asks how things are: it never sends a message again
+  }
+}
+
+static void link_changed(bool connected) {
+  if (s_link_timer) app_timer_cancel(s_link_timer);
+  s_link_timer = app_timer_register(connected ? LINK_BACK_MS : LINK_LOST_MS, link_check, NULL);
 }
 
 static void start_dictation(void) {
@@ -1177,10 +1226,10 @@ static void window_load(Window *window) {
   touch_service_subscribe(raw_touch_handler, NULL);
 
   app_focus_service_subscribe(focus_changed);
+  connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = link_changed});
 
   if (!connection_service_peek_pebble_app_connection()) {
-    set_text(T("Telefono non collegato.", "Phone not connected.", "Telefon nicht verbunden.", "Téléphone non connecté.", "Teléfono no conectado."));
-    set_state(STATE_ERROR, "Ricontrolla");
+    enter_no_link();
   } else {
     set_state(STATE_BUSY, "Mi collego");
     arm_watchdog(55000);
@@ -1203,6 +1252,7 @@ static void window_unload(Window *window) {
   stop_timers();
   touch_service_unsubscribe();
   app_focus_service_unsubscribe();
+  connection_service_unsubscribe();
   if (s_status_bar) {
     status_bar_layer_destroy(s_status_bar);
     s_status_bar = NULL;

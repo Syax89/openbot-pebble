@@ -51,7 +51,6 @@ function sendSettings() {
 }
 
 var agents = [];
-var missingAgent = false;
 var agent = loadAgent();
 var generation = 0;
 var pollTimer = null;
@@ -99,28 +98,38 @@ function hasUnseenReply(a, reply, updatedAt) {
   } catch (e) { return false; }
 }
 
-/* ---- messages to the watch: one in flight, newest state wins ---- */
+/* ---- messages to the watch: one in flight, in order ---- */
 
 var outbox = [];
 var sending = false;
+var ACK_MS = 15000;
 
 function pump() {
   if (sending || !outbox.length) return;
   sending = true;
-  var item = outbox[0];
-  Pebble.sendAppMessage(item.msg, function () {
-    outbox.shift();
+  var item = outbox[0], over = false;
+  function end(arrived) {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
     sending = false;
-    pump();
-  }, function () {
-    sending = false;
-    if (++item.tries > 4) outbox.shift();
+    if (arrived || ++item.tries > 4) {
+      outbox.shift();
+      if (arrived && item.delivered) item.delivered();
+      if (!arrived && item.msg.AGENTS) takeAgents.resend = true;
+      return pump();
+    }
     setTimeout(pump, 400);
-  });
+  }
+  /* The Pebble app gives up after 10 s. If it never says so, one lost message must not stop all the others. */
+  var timer = setTimeout(function () { end(false); }, ACK_MS);
+  Pebble.sendAppMessage(item.msg, function () { end(true); }, function () { end(false); });
 }
 
-function toWatch(msg) {
-  outbox.push({ msg: msg, tries: 0 });
+function toWatch(msg, delivered) {
+  /* A "working" screen still in the queue is out of date as soon as a newer state follows. */
+  if (msg.STATE !== undefined) for (var i = outbox.length - 1; i > 0; i--) if (outbox[i].msg.STATE === STATE.BUSY) outbox.splice(i, 1);
+  outbox.push({ msg: msg, tries: 0, delivered: delivered });
   pump();
 }
 
@@ -156,11 +165,16 @@ function botOf(a) {
   return h % 4;
 }
 
-function show(state, status, text) {
+function show(state, status, text, delivered) {
   var msg = { STATE: state, STATUS: status, AGENT: watchText(agent ? agent.name : "Wink").substr(0, 28), BOT: botOf(agent) };
   if (agent) msg.ID = agent.id;
   if (text !== undefined) msg.TEXT = text;
-  toWatch(msg);
+  toWatch(msg, delivered);
+}
+
+/* An answer counts as seen only when the watch has it: if it never arrives, it is shown at the next start. */
+function showReply(a) {
+  show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT, function () { markSeen(a, a.reply, a.updatedAt); });
 }
 
 var LOGIN_HELP = t("Apri le impostazioni di Wink nell'app Pebble, accedi e premi Ricontrolla.",
@@ -219,6 +233,10 @@ var ERRORS = {
     "Der Server hat die Anfrage abgelehnt. Prüfe den Serverschlüssel.",
     "Le serveur a refusé la demande. Vérifie la clé du serveur.",
     "El servidor ha rechazado la petición. Revisa la clave del servidor."),
+  not_ready: t("OpenBot non è pronto. Aprilo sul computer.", "OpenBot isn't ready. Open it on your computer.",
+    "OpenBot ist nicht bereit. Öffne es auf dem Computer.",
+    "OpenBot n'est pas prêt. Ouvre-le sur l'ordinateur.",
+    "OpenBot no está listo. Ábrelo en el ordenador."),
   invalid: t("Risposta non valida.", "Invalid reply.",
     "Ungültige Antwort.",
     "Réponse non valide.",
@@ -274,7 +292,7 @@ function showError(err) {
     return show(STATE.SETUP, "Serve l'accesso", errorText(err));
   }
   if (err.code === "command" && err.reason === "inactive") {
-    if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+    if (agents.length > 0) return botGone();
     return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
   }
   show(STATE.ERROR, "Ricontrolla", errorText(err));
@@ -282,20 +300,31 @@ function showError(err) {
 
 /* ---- agents ---- */
 
+/* Every look at OpenBot goes through here, so the rest can rely on a list of Bots that makes sense.
+   If something in here breaks, the watch says so instead of waiting for nothing. */
+function look(cb) {
+  client.refresh(function (err, snapshot) {
+    try {
+      if (err) return cb(err);
+      if (!snapshot || snapshot.state !== "ready" || !Array.isArray(snapshot.agents)) return cb({ code: "not_ready" });
+      snapshot.agents = snapshot.agents.filter(function (a) {
+        /* The watch has room for 95 bytes of id: without it, it could not say which Bot it means. */
+        return a && typeof a.id === "string" && a.id && a.id.length < 96 && typeof a.name === "string";
+      });
+      cb(null, snapshot);
+    } catch (e) {
+      stopPolling();
+      showError({ code: "internal" });
+    }
+  });
+}
+
 function takeAgents(snapshot) {
-  if (!snapshot || snapshot.state !== "ready" || !snapshot.agents) return null;
-  var list = [], i;
-  for (i = 0; i < snapshot.agents.length; i++) {
-    var a = snapshot.agents[i];
-    if (a && typeof a.id === "string" && typeof a.name === "string") list.push(a);
-  }
-  list = list.slice(0, AGENT_LIST_LIMIT);
+  var list = snapshot.agents.slice(0, AGENT_LIST_LIMIT), i;
   var current = null;
-  missingAgent = false;
   if (agent) {
     for (i = 0; i < snapshot.agents.length; i++) if (snapshot.agents[i].id === agent.id) current = snapshot.agents[i];
-    /* The chosen agent is gone: never fall back to another one in silence. */
-    if (!current) missingAgent = true;
+    /* If the chosen agent is gone, null: never fall back to another one in silence. */
   } else {
     for (i = 0; i < snapshot.agents.length; i++) {
       if (String(snapshot.agents[i].name).toLowerCase() === "angelina") { current = snapshot.agents[i]; break; }
@@ -331,6 +360,11 @@ function takeAgents(snapshot) {
       names.push((watchText(agents[i].name).replace(/[\n\t]/g, " ").substr(0, 28) || "Bot") + "\t" + agents[i].id + "\t" + botOf(agents[i]));
       if (agent && agents[i].id === agent.id) index = i;
     }
+    /* The watch's inbox holds 2560 bytes. Long names give way, never the list. */
+    if (C.utf8(names.join("\n")).length > 2300) names = names.map(function (line) {
+      var tab = line.indexOf("\t");
+      return line.substr(0, Math.min(tab, 12)) + line.substr(tab);
+    });
     toWatch({ AGENTS: names.join("\n"), INDEX: index });
   }
   return current;
@@ -338,9 +372,9 @@ function takeAgents(snapshot) {
 
 function askingText(wait) {
   if (wait && wait.kind === "question" && wait.questions && wait.questions.length) {
-    var q = wait.questions[0], t = q.question || q.header || "";
-    if (q.options && q.options.length) t += "\n- " + q.options.join("\n- ");
-    return watchText(t + "\n\n" + t("(Rispondi da OpenBot sul telefono.)", "(Answer in OpenBot on your phone.)",
+    var q = wait.questions[0] || {}, asked = q.question || q.header || "";
+    if (q.options && q.options.length) asked += "\n- " + q.options.join("\n- ");
+    return watchText(asked + "\n\n" + t("(Rispondi da OpenBot sul telefono.)", "(Answer in OpenBot on your phone.)",
     "(Antworte in OpenBot auf dem Telefon.)",
     "(Réponds dans OpenBot sur ton téléphone.)",
     "(Responde en OpenBot en tu teléfono.)"));
@@ -367,7 +401,7 @@ function stopPolling() {
 
 function showIdle(a) {
   if (!a) {
-    if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+    if (agents.length > 0) return botGone();
     return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
   }
   if (a.state === "waiting") return show(STATE.ASKING, "Aspetta te", askingText(a.wait));
@@ -381,14 +415,13 @@ function hello() {
   if (!ready()) return;
   show(STATE.BUSY, "Mi collego");
   takeAgents.resend = true;
-  client.refresh(function (err, snapshot) {
+  look(function (err, snapshot) {
     if (mine !== generation) return;
     if (err) return showError(err);
     var a = takeAgents(snapshot);
     if (a && a.state === "working") return watchReply(mine, { reply: a.reply, updatedAt: a.updatedAt }, Date.now(), true, "");
     if (a && a.state !== "waiting" && a.reply && hasUnseenReply(agent, a.reply, a.updatedAt)) {
-      markSeen(agent, a.reply, a.updatedAt);
-      return show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT);
+      return showReply(a);
     }
     showIdle(a);
   });
@@ -417,7 +450,7 @@ function peek() {
   peekTimer = setTimeout(function () {
     peekTimer = null;
     if (!ready()) return;
-    client.refresh(function (err, snapshot) {
+    look(function (err, snapshot) {
       if (mine !== generation) return;
       if (err) {
         if (err.code === "signed_out" || err.code === "session_ended") showError(err);
@@ -428,12 +461,14 @@ function peek() {
       if (a.state === "waiting") return showIdle(a);
       if (a.state === "working") return watchReply(mine, { reply: a.reply, updatedAt: a.updatedAt }, Date.now(), true, "", true);
       if (a.reply && hasUnseenReply(agent, a.reply, a.updatedAt)) {
-        markSeen(agent, a.reply, a.updatedAt);
-        show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT);
+        showReply(a);
       }
     });
   }, PEEK_DELAY);
 }
+
+/* Refused before OpenBot could act on the message. Anything else may have gone through. */
+var SURELY_NOT_SENT = ["no_key", "no_server", "clock", "rate_limited", "unauthorized", "forbidden", "host_offline", "waking"];
 
 function say(text) {
   stopPolling();
@@ -444,7 +479,7 @@ function say(text) {
     "Tú: ") + watchText(text);
   if (!ready()) return;
   show(STATE.BUSY, "Invio", said);
-  client.refresh(function (err, before) {
+  look(function (err, before) {
     if (mine !== generation) return;
     if (err) {
       if (err.code === "signed_out" || err.code === "session_ended" || err.code === "no_entropy") return showError(err);
@@ -452,7 +487,7 @@ function say(text) {
     }
     var base = takeAgents(before);
     if (!base || !agent) {
-      if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+      if (agents.length > 0) return botGone();
       return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
     }
     var target = agent.id, messageId;
@@ -463,7 +498,7 @@ function say(text) {
         if (err2.code === "signed_out" || err2.code === "session_ended" || err2.code === "no_entropy") return showError(err2);
         /* No automatic retry: after a timeout the server may have got the message already, and
            sending it twice could repeat an action. The user decides. */
-        var unsure = err2.code === "network" || err2.code === "timeout";
+        var unsure = err2.code === "command" ? err2.reason === "timeout" : SURELY_NOT_SENT.indexOf(err2.code) < 0 && !(err2.code === "relay" && err2.status < 500);
         if (unsure) return show(STATE.ERROR, "Torna al Bot", t("Forse non inviato.\nControlla su OpenBot prima di riprovare.\n\n", "Maybe not sent.\nCheck in OpenBot before trying again.\n\n",
     "Vielleicht nicht gesendet.\nSieh in OpenBot nach, bevor du es nochmal versuchst.\n\n",
     "Peut-être pas envoyé.\nVérifie dans OpenBot avant de réessayer.\n\n",
@@ -487,10 +522,11 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
   function later() {
     var elapsed = Date.now() - since;
     var wait = elapsed < 30000 ? 2500 : elapsed < 120000 ? 4500 : 9000;
+    if (errors) wait = Math.max(wait, Math.min(errors * 3000, 15000));  /* a tunnel, a lift: give it time */
     pollTimer = setTimeout(tick, wait);
   }
   function tick() {
-    client.refresh(function (err, snapshot) {
+    look(function (err, snapshot) {
       if (mine !== generation) return;
       /* The watch gives up on a silent phone after 90 s, so say "still here" while working. */
       if (shownStatus && Date.now() - lastBeat > 30000) {
@@ -507,7 +543,7 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
       var a = null;
       for (var i = 0; i < snapshot.agents.length; i++) if (agent && snapshot.agents[i].id === agent.id) a = snapshot.agents[i];
       if (!a) {
-        if (agents.length > 0) return show(STATE.ERROR, "Scegli Bot", BOT_GONE);
+        if (agents.length > 0) return botGone();
         return show(STATE.ERROR, "Ricontrolla", NO_BOTS);
       }
       var now = Date.now();
@@ -525,8 +561,7 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
           shownReply = a.reply;
           shownStatus = "";
           settledAt = now;
-          markSeen(agent, a.reply, a.updatedAt);
-          show(STATE.REPLY, "Premi per parlare", watchText(a.reply) || NO_TEXT);
+          showReply(a);
         } else if (shownReply !== null) {
           if (!settledAt) settledAt = now;
           if (shownStatus) { shownStatus = ""; show(STATE.READY, "Premi per parlare"); }
@@ -732,8 +767,9 @@ Pebble.addEventListener("appmessage", function (e) {
 
 function command(p) {
   if (p.CMD === CMD.SELECT) return follow(String(p.TEXT || "")) ? peek() : botGone();
-  if (!follow(p.ID ? String(p.ID) : "")) return botGone();
-  if (p.CMD === CMD.HELLO) return hello();
+  var known = follow(p.ID ? String(p.ID) : "");
+  if (p.CMD === CMD.HELLO) return hello();  /* also when the Bot is unknown: this is what brings a new list */
+  if (!known) return botGone();
   if (p.CMD === CMD.SEND && p.TEXT) return say(String(p.TEXT));
 }
 

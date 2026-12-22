@@ -18,5 +18,7 @@ node ./package-test.js
 echo
 node ./broken-test.js
 echo
+node ./stress-test.js
+echo
 "${CC:-gcc}" -std=c99 -Wall -Wextra -Werror -I ../watch/src/c ui-test.c -o "$out/ui-test"
 "$out/ui-test"

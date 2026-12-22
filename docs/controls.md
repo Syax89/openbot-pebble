@@ -35,3 +35,5 @@ A long press on Home opens the list. The right side is x 156 to 199, at y 16–5
 - **Nothing is resent by itself.** If a message may have been lost, the watch says so and leaves the choice to you.
 - **When a Bot is waiting for you**, dictation is off: answer in OpenBot.
 - **A new answer** that came while Wink was closed is shown when you open it again.
+- **An answer counts as seen only when the watch has received it.** Otherwise it is shown at the next start.
+- **If the phone goes away for more than 8 seconds** during a wait, the watch says so. When the phone is back, it asks again how things are, without a press and without resending anything.
