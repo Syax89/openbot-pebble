@@ -33,7 +33,7 @@ Five styles, in Wink's settings on the phone. Tap one and the watch folds into i
 
 You need a Pebble Time 2, an OpenBot account and your own OpenBot server, switched on.
 
-1. Open [`dist/Wink-5.7.1.pbw`](dist/Wink-5.7.1.pbw) on your phone with the Pebble app.
+1. Open [`dist/Wink-5.7.2.pbw`](dist/Wink-5.7.2.pbw) on your phone with the Pebble app.
 2. Open Wink's settings and sign in with your OpenBot email and the code you receive.
 3. Press SELECT and talk.
 
@@ -79,7 +79,7 @@ White ground, flat pastels, hard black. Geometric Bots in five styles, slanted p
 | [`watch/`](watch) | The app on the wrist, in C. `scene.c` draws and moves everything |
 | [`phone/`](phone) | The part on the phone, in JavaScript: sign-in, encryption, settings |
 | [`design/`](design) | Brief, design system, icon, screens, history |
-| [`docs/`](docs) | [Controls](docs/controls.md), [security](docs/security.md), [backlight](docs/backlight.md) |
+| [`docs/`](docs) | [Controls](docs/controls.md), [security](docs/security.md), [backlight](docs/backlight.md), [battery](docs/battery.md) |
 | [`test/`](test) | Tests, some of them against OpenBot's real code |
 | [`tools/`](tools) | Emulator demo, shapes, icon and GIFs |
 | [`store/`](store) | Texts and images for the Pebble appstore |

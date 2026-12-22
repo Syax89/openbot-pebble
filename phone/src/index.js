@@ -521,7 +521,9 @@ function watchReply(mine, base, since, sawWork, said, quiet) {
   status("Sta pensando");
   function later() {
     var elapsed = Date.now() - since;
-    var wait = elapsed < 30000 ? 2500 : elapsed < 120000 ? 4500 : 9000;
+    var wait = elapsed < 30000 ? 2500 : elapsed < 120000 ? 4500 : elapsed < 300000 ? 9000 : 15000;
+    /* After an answer, only a second message may follow: look less and less often. */
+    if (settledAt) wait = Math.max(3000, Math.min((Date.now() - settledAt) / 2, 20000));
     if (errors) wait = Math.max(wait, Math.min(errors * 3000, 15000));  /* a tunnel, a lift: give it time */
     pollTimer = setTimeout(tick, wait);
   }
