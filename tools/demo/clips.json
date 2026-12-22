@@ -7,26 +7,26 @@
    ]
   ],
   "ground": "#FFE94F",
-  "slash": "#A9A6FF"
+  "slash": "#B48CFF"
  },
  "list": {
   "cuts": [
    [
-    8.1,
-    14.6
+    7.8,
+    14.4
    ]
   ],
-  "ground": "#62F2AE",
-  "slash": "#8CF3FF"
+  "ground": "#5CF08A",
+  "slash": "#62E6FF"
  },
  "ask": {
   "cuts": [
    [
-    27.76,
-    34.7
+    27.2,
+    34.9
    ]
   ],
-  "ground": "#A9A6FF",
+  "ground": "#B48CFF",
   "slash": "#FFE94F"
  },
  "read": {
@@ -36,37 +36,37 @@
     41.8
    ]
   ],
-  "ground": "#8CF3FF",
-  "slash": "#FFA3A8"
+  "ground": "#62E6FF",
+  "slash": "#FF8F95"
  },
  "error": {
   "cuts": [
    [
-    54.2,
-    58.2
+    53.9,
+    58.6
    ]
   ],
-  "ground": "#FFA3A8",
+  "ground": "#FF8F95",
   "slash": "#FFE94F"
  },
  "sign-in": {
   "cuts": [
    [
-    70.75,
-    76.6
+    70.8,
+    77.2
    ]
   ],
-  "ground": "#62F2AE",
-  "slash": "#A9A6FF"
+  "ground": "#5CF08A",
+  "slash": "#B48CFF"
  },
  "styles": {
   "cuts": [
    [
-    88.9,
-    98.2
+    91.0,
+    100.0
    ]
   ],
-  "ground": "#8CF3FF",
-  "slash": "#FFA3A8"
+  "ground": "#62E6FF",
+  "slash": "#FF8F95"
  }
 }

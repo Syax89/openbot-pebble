@@ -6,6 +6,15 @@ from PIL import Image, ImageDraw
 
 W, H, SCALE, FPS = 200, 228, 2, 15
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# How each of the 64 colours looks on the watch: the same table that `pebble screenshot` uses.
+REAL = {tuple(bytes.fromhex(k)): tuple(bytes.fromhex(v)) for k, v in json.load(open(os.path.join(root, "tools/real-colours.json"))).items()}
+
+
+def real(im):
+    data = bytearray()
+    for p in im.getdata():
+        data += bytes(REAL[tuple(min(3, (c + 42) // 85) * 85 for c in p)])
+    return Image.frombytes("RGB", im.size, bytes(data))
 
 
 def frames(video, start, end):
@@ -32,7 +41,7 @@ for name, clip in clips.items():
     for a, b in clip["cuts"]:
         for f in frames(video, a, b):
             im = base.copy()
-            im.paste(f.resize((W * SCALE, H * SCALE), Image.NEAREST), (40, 36))
+            im.paste(real(f).resize((W * SCALE, H * SCALE), Image.NEAREST), (40, 36))
             out.append(im)
     # One palette for all frames, and equal neighbours merged, keep the files small.
     strip = Image.new("RGB", (480, 536 * 6))

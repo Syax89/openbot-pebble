@@ -2,7 +2,7 @@
 
 | Campo | Valore |
 |---|---|
-| File | `dist/Wink-5.7.2.pbw` |
+| File | `dist/Wink-5.7.3.pbw` |
 | Nome | Wink for OpenBot |
 | Categoria | Tools & Utilities |
 | Sito | https://openbot.run/ |
@@ -38,7 +38,7 @@ FIVE STYLES
 Pick how your Bots look in the settings: Origami, Initials, Cyclops, Emblems or Orbits.
 
 PRIVACY
-Your messages go from your phone to your own server, end-to-end encrypted, through OpenBot's servers. Speech becomes text with your Pebble's own dictation service. The developer of Wink receives nothing: no accounts, no analytics. Your sign-in is stored on your phone, not encrypted. If you lose the phone, remove "Pebble Time 2" from the linked devices in OpenBot.
+Your messages go from your phone to your own server, end-to-end encrypted, through OpenBot's servers. Speech becomes text with your Pebble's own dictation service. The developer of Wink receives nothing: no accounts, no analytics. Your sign-in is stored encrypted on your phone, and its key stays on your watch. If you lose the phone, remove "Pebble Time 2" from the linked devices in OpenBot.
 
 English, Italian, German, French and Spanish.
 
@@ -61,4 +61,4 @@ CINQUE STILI
 Scegli l'aspetto dei Bot nelle impostazioni: Origami, Iniziali, Ciclopi, Sigilli o Orbite.
 
 PRIVACY
-I messaggi vanno dal telefono al tuo server, cifrati da capo a capo, passando dai server di OpenBot. La voce diventa testo con il servizio di dettatura del Pebble. Chi ha fatto Wink non riceve nulla. L'accesso resta sul telefono, non cifrato: se lo perdi, togli «Pebble Time 2» dai dispositivi collegati in OpenBot.
+I messaggi vanno dal telefono al tuo server, cifrati da capo a capo, passando dai server di OpenBot. La voce diventa testo con il servizio di dettatura del Pebble. Chi ha fatto Wink non riceve nulla. L'accesso è salvato cifrato sul telefono e la sua chiave resta sull'orologio. Se perdi il telefono, togli «Pebble Time 2» dai dispositivi collegati in OpenBot.
