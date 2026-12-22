@@ -33,4 +33,6 @@ void scene_body_enter(void);        // new page text: bring it in from below
 void scene_ring_to(int index, int direction);  // direction -1/+1 = that way round, 0 = shortest
 void scene_ring_reset(int index);   // the list itself changed: no motion
 void scene_style(int style, bool animate);  // STYLE_* in figures.h
+void scene_awake(void);             // the light came on: what moves while waiting picks up again
+void scene_pause(bool pause);       // no frames while something else has the screen
 void scene_stop(void);

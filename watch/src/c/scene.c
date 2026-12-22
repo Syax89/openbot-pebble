@@ -8,6 +8,11 @@
 #define W 200
 #define FRAME_MS 20
 #define IDLE_FRAME_MS 66      // only the waiting dots are moving
+// A wait can last minutes, and every frame redraws the screen. Once the light is off nobody is watching
+// closely: one small step a second is enough to say "still at work". See docs/battery.md.
+#define LIVELY_MS 20000
+#define CALM_FRAME_MS 1000
+#define CALM_STEP_MS 240
 #define POSE_MS 600
 #define SLASH_MS 620
 #define RING_MS 420
@@ -55,6 +60,8 @@ static int s_slash_dir = 1;
 static char s_count_old[28];
 static SceneView s_view;
 static bool s_ready;
+static bool s_paused;         // something else has the screen
+static int32_t s_work, s_work_from, s_last_tick;  // clock of what moves while waiting; when the wait began
 static char s_card_new[128], s_card_old[128], s_label_new[32], s_label_old[32];
 static int s_icon_new, s_icon_old;
 static bool s_body_out;
@@ -198,13 +205,18 @@ static void place(int32_t now) {
   if (s_ink) layer_mark_dirty(s_ink);
 }
 
+static bool lively(int32_t now) { return now - s_work_from < LIVELY_MS || light_is_on(); }
+
 static void tick(void *data) {
   s_timer = NULL;
-  if (!s_layer) return;
+  if (!s_layer || s_paused) return;
   int32_t now = now_ms();
+  bool move = moving(now), alive = move || lively(now);
+  int32_t gone = now - s_last_tick;
+  s_work += alive ? (gone < 0 || gone > 200 ? 0 : gone) : CALM_STEP_MS;
+  s_last_tick = now;
   place(now);
-  bool move = moving(now);
-  if (move || s_view.working) s_timer = app_timer_register(move ? FRAME_MS : IDLE_FRAME_MS, tick, NULL);
+  if (move || s_view.working) s_timer = app_timer_register(move ? FRAME_MS : alive ? IDLE_FRAME_MS : CALM_FRAME_MS, tick, NULL);
 }
 
 static void wake(void) {
@@ -463,11 +475,11 @@ static void draw_counter(GContext *ctx, const int *p, int32_t now, int ring, GCo
 }
 
 // Three marks: menu lines, then waiting dots, then tucked away behind the Bot or the bar.
-static void draw_marks(GContext *ctx, const int *p, int32_t now, GColor accent) {
+static void draw_marks(GContext *ctx, const int *p, GColor accent) {
   for (int i = 0; i < 3; i++) {
     int hop = 0;
     if (s_view.working && s_view.screen != UI_SCR_HOME) {
-      int32_t phase = ((now % 1200) - i * 150 + 1200) % 1200;
+      int32_t phase = ((s_work % 1200) - i * 150 + 1200) % 1200;
       if (phase < 600) hop = sin_lookup(TRIG_MAX_ANGLE / 2 * phase / 600) * 8 / TRIG_MAX_RATIO;
     }
     int w = p[P_MW], h = p[P_MH];
@@ -532,7 +544,7 @@ static void draw(Layer *layer, GContext *ctx) {
     text(ctx, s_label_new, FONT_KEY_GOTHIC_18, GRect(p[P_LX] + W * (ONE - s) / ONE, 111, W, 24), GTextAlignmentCenter, GColorBlack);
   }
 
-  draw_marks(ctx, p, now, accent);
+  draw_marks(ctx, p, accent);
 
   // Track of the reading bar grows from the left.
   if (p[P_BAR] > 0) {
@@ -543,7 +555,7 @@ static void draw(Layer *layer, GContext *ctx) {
   // Everything that turns: with the ring, with a change of screen, and slowly while waiting.
   int go_p = progress(&s_pose, now);
   int32_t spin = ring * (TRIG_MAX_ANGLE / 8) / ONE + (go_p < ONE ? ease(go_p) * (TRIG_MAX_ANGLE / 6) / ONE : 0);
-  if (s_view.working) spin += (now % 6000) * (TRIG_MAX_ANGLE / 6) / 1000;
+  if (s_view.working) spin += (s_work % 6000) * (TRIG_MAX_ANGLE / 6) / 1000;
   int wobble = go_p < ONE ? -s_slash_dir * sin_lookup(TRIG_MAX_ANGLE * go_p / ONE) * 16 / TRIG_MAX_RATIO : 0;  // degrees
 
   // SELECT bump. A new icon comes from the edge behind the old one.
@@ -572,11 +584,11 @@ static void draw(Layer *layer, GContext *ctx) {
   }
 
   // Bots, far ones first so the current one is on top.
-  int blink = s_view.working && now % 2800 < 140 ? 0 : ONE;
+  int blink = s_view.working && s_work % 2800 < 140 && lively(now) ? 0 : ONE;
   int restyle = running(&s_restyle, now) ? ease(progress(&s_restyle, now)) : ONE;
   int style = restyle < ONE / 2 ? s_style_old : s_style;
   int32_t orbit = -ring * (TRIG_MAX_ANGLE / 3) / ONE + (go_p < ONE ? ease(go_p) * (TRIG_MAX_ANGLE / 2) / ONE : 0);
-  if (s_view.working) orbit += (now % 3600) * (TRIG_MAX_ANGLE / 36) / 100;
+  if (s_view.working) orbit += (s_work % 3600) * (TRIG_MAX_ANGLE / 36) / 100;
   for (int pass = 1; pass >= 0; pass--) {
     for (int k = first; k <= last; k++) {
       int rel = k * ONE - ring, d = rel < 0 ? -rel : rel;
@@ -635,7 +647,7 @@ static void draw(Layer *layer, GContext *ctx) {
     graphics_context_set_fill_color(ctx, GColorWhite);
     graphics_fill_rect(ctx, GRect(0, 20, W, 28), 0, GCornerNone);
     draw_counter(ctx, p, now, ring, GColorDarkGray);
-    draw_marks(ctx, p, now, accent);
+    draw_marks(ctx, p, accent);
   }
 }
 
@@ -808,6 +820,7 @@ void scene_apply(const SceneView *view) {
     snprintf(s_count_old, sizeof(s_count_old), "%d/%d", at + 1, total);
     s_count_swap = (Tween){.t0 = now, .ms = POSE_MS};
   }
+  if (view->working && !s_view.working) s_work_from = now;
   s_view = *view;
   s_view.card = s_view.label = NULL;
   if (was_body && !has_body(view->screen)) s_body_out = true;
@@ -853,6 +866,15 @@ void scene_style(int style, bool animate) {
 void scene_ring_reset(int index) {
   s_ring = (Tween){.from = index * ONE, .to = index * ONE};
   if (s_layer) wake();
+}
+
+void scene_awake(void) {
+  if (s_layer && s_view.working) wake();
+}
+
+void scene_pause(bool pause) {
+  s_paused = pause;
+  if (!pause && s_layer) wake();
 }
 
 void scene_stop(void) {

@@ -299,6 +299,9 @@ static void light_expired(void *data) {
 
 static void light_hold(void) {
   if (s_light_secs <= 0 || s_light_held) return;
+  // light_enable() ignores daylight and the user's own backlight settings. If the button press just before
+  // did not switch the light on, the watch had a reason: do not force it.
+  if (!light_is_on()) return;
   BatteryChargeState battery = battery_state_service_peek();
   if (!battery.is_charging && battery.charge_percent < 20) return;  // low battery: leave the light alone
   light_enable(true);
@@ -313,25 +316,33 @@ static void light_done(void) {
   light_enable_interaction();  // neutral light with the user's own backlight time; no per-Bot colour
 }
 
-static void light_all_off(void) {
-  light_release();
+// Something else takes the screen, or Wink closes: the normal time, not darkness.
+static void light_give_back(void) {
+  if (s_light_held) light_done();
 }
 
 static void focus_changed(bool in_focus) {
+  scene_pause(!in_focus);
   if (!in_focus) {
-    light_release();  // a notification or dictation took the screen
+    light_give_back();  // a notification or dictation took the screen
   } else if (s_state == STATE_BUSY) {
     light_hold();
   }
 }
 
+static void backlight_changed(bool on) {
+  if (on) scene_awake();
+}
+
 static void settings_apply(int secs, bool save) {
+  if (secs == s_light_secs) return;  // the phone repeats the settings at every start
   s_light_secs = secs;
   if (save) persist_write_int(PERSIST_SETTINGS, secs);
-  if (s_state == STATE_BUSY) {
-    light_release();
-    light_hold();
-  }
+  if (!s_light_held) return;
+  app_timer_cancel(s_light_timer);
+  s_light_timer = NULL;
+  if (secs > 0) s_light_timer = app_timer_register((uint32_t)secs * 1000, light_expired, NULL);
+  else light_done();
 }
 
 // ---- turning pages: the text scrolls the whole way, no jump ----
@@ -472,7 +483,7 @@ static void stop_timers(void) {
   s_long_fired = false;
   page_anim_cancel(false);
   scene_stop();
-  light_all_off();
+  light_give_back();
 }
 
 static void cancel_watchdog(void) {
@@ -640,7 +651,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
   Tuple *style = dict_find(iter, MESSAGE_KEY_STYLE);
   if (style) {
-    persist_write_int(PERSIST_STYLE, style->value->int32);
+    if (!persist_exists(PERSIST_STYLE) || persist_read_int(PERSIST_STYLE) != style->value->int32) persist_write_int(PERSIST_STYLE, style->value->int32);
     scene_style(style->value->int32, true);
   }
   Tuple *light = dict_find(iter, MESSAGE_KEY_LIGHT);
@@ -1226,6 +1237,7 @@ static void window_load(Window *window) {
   touch_service_subscribe(raw_touch_handler, NULL);
 
   app_focus_service_subscribe(focus_changed);
+  backlight_service_subscribe(backlight_changed);
   connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = link_changed});
 
   if (!connection_service_peek_pebble_app_connection()) {
@@ -1252,6 +1264,7 @@ static void window_unload(Window *window) {
   stop_timers();
   touch_service_unsubscribe();
   app_focus_service_unsubscribe();
+  backlight_service_unsubscribe();
   connection_service_unsubscribe();
   if (s_status_bar) {
     status_bar_layer_destroy(s_status_bar);
