@@ -90,6 +90,11 @@ function sha256(bytes) {
  */
 var RNG_KEY = "openbot.rng";
 
+var secret = "";
+
+/* The phone's storage can be copied, and the state with it: also mix in something that is never stored there. */
+function mixIn(bytes) { secret = hex(bytes); }
+
 function systemRandom() {
   try {
     var c = typeof crypto !== "undefined" ? crypto : null;
@@ -112,10 +117,12 @@ function randomBytes(store, n) {
     if (!sys) throw new Error("no_entropy");
     state = hex(sys);
   }
-  var mix = "next|" + Date.now() + "|" + Math.random() + "|" + (sys ? hex(sys) : "");
+  var mix = "next|" + Date.now() + "|" + Math.random() + "|" + (sys ? hex(sys) : "") + "|" + secret;
   var next = hmac(SHA256, unhex(state), utf8(mix));
-  store.setItem(RNG_KEY, hex(next));
-  if (store.getItem(RNG_KEY) !== hex(next)) throw new Error("no_entropy");
+  /* What is stored does not tell what comes out below. */
+  var kept = hex(hmac(SHA256, next, utf8("state")));
+  store.setItem(RNG_KEY, kept);
+  if (store.getItem(RNG_KEY) !== kept) throw new Error("no_entropy");
   var out = new Uint8Array(n);
   for (var off = 0, block = 0; off < n; off += 32, block++) {
     var chunk = hmac(SHA256, next, utf8("out|" + block));
@@ -166,6 +173,18 @@ function openReply(responseKey, requestId, sealed) {
   return fromUtf8(plain);
 }
 
+/* AES-256-GCM under a key we keep: a new IV, then the encrypted text. open() gives null if anything was changed. */
+function close(store, key, plaintext, aad) {
+  var iv = randomBytes(store, 12);
+  return concat(iv, new GCM(new AES(key)).seal(iv, utf8(plaintext), aad));
+}
+
+function open(key, bytes, aad) {
+  if (bytes.length < 28) return null;
+  var plain = new GCM(new AES(key)).open(bytes.subarray(0, 12), bytes.subarray(12), aad);
+  return plain ? fromUtf8(plain) : null;
+}
+
 /* A server key is an uncompressed P-256 point that really lies on the curve. */
 function validPublicKey(text) {
   try {
@@ -184,6 +203,9 @@ function hkdf(secret, info, length) {
 }
 
 module.exports = {
+  mixIn: mixIn,
+  close: close,
+  open: open,
   concat: concat,
   hkdf: hkdf,
   validPublicKey: validPublicKey,

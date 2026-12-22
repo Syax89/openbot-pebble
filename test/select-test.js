@@ -5,9 +5,12 @@ let refreshes = 0, sends = [], failWith = null;
 const bots = ["a", "b", "c", "d"].map((id) => ({ id, name: "Bot " + id, state: "idle", reply: "vecchia " + id, updatedAt: 1 }));
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 global.XMLHttpRequest = function () {};
-global.Pebble = { addEventListener: (n, f) => { on[n] = f; }, sendAppMessage: (m, ok) => { sent.push(m); setTimeout(ok, 5); }, openURL() {} };
+global.Pebble = { addEventListener: (n, f) => { on[n] = f; }, sendAppMessage: (m, ok) => {
+  if (m.KEY && m.KEY !== "?") setTimeout(() => on.appmessage({ payload: { CMD: 4, KEY: m.KEY } }), 10);  /* a watch that stores the key */
+  else sent.push(m); setTimeout(ok, 5);
+}, openURL() {} };
 Module._load = function (name, ...rest) {
-  if (name === "./client") return { createClient: () => ({
+  if (name === "./client") return { CREDS_KEY: "openbot.creds", createVault: real.call(this, "./vault", ...rest), createClient: () => ({
     creds: () => ({}), hostKey: () => "k", clear() {},
     refresh: (cb) => { refreshes++; setTimeout(() => (failWith ? cb(failWith) : cb(null, { state: "ready", agents: bots.map((b) => ({ ...b })) })), 30); },
     send: (id, text, mid, cb) => { sends.push(id); setTimeout(cb, 10); },
@@ -15,7 +18,8 @@ Module._load = function (name, ...rest) {
   if (name === "./crypto") return Object.assign({}, real.call(this, name, ...rest), { uuid4: () => "u", addEntropy() {} });
   return real.call(this, name, ...rest);
 };
-require(path.join(__dirname, "../phone/src/index.js"));
+const INDEX = path.join(__dirname, "../phone/src/index.js");
+require(INDEX);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const watch = (p) => on.appmessage({ payload: p });
 const reset = () => { sent.length = 0; refreshes = 0; sends = []; };
@@ -39,5 +43,13 @@ const ok = (n) => console.log("  ok   " + n);
   assert.ok(!JSON.stringify(store).includes("nuova") && !JSON.stringify(store).includes("vecchia")); ok("no answer is stored on the phone, only fingerprints");
   store["openbot.seenReplies"] = JSON.stringify({ a: "1\nvecchia a" }); on.ready(); await wait(120);
   assert.ok(!store["openbot.seenReplies"].includes("vecchia")); ok("answers kept by older versions are removed");
+  /* The session is locked: the key is asked first, and what the user does meanwhile is not lost. */
+  await wait(900); reset(); store["openbot.creds"] = "v1.AAAA"; bots[2].state = "idle";
+  delete require.cache[INDEX]; require(INDEX);  /* Wink opened again */
+  on.ready(); await wait(60);
+  assert.deepEqual(sent, [{ KEY: "?" }]); assert.equal(refreshes, 0); ok("a locked session: the watch is asked first, nothing else happens");
+  watch({ CMD: 2, TEXT: "ciao", ID: "d" }); await wait(60); assert.deepEqual(sends, []);
+  watch({ CMD: 4, KEY: "" }); await wait(400);
+  assert.deepEqual(sends, ["d"]); ok("a message said meanwhile goes out once, when the watch has answered");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

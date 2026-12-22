@@ -33,7 +33,18 @@ class XHR {
 const OB = new Function("crypto", "TextEncoder", "TextDecoder", "btoa", "atob", "Buffer", "fetch", readFileSync(out, "utf8") + "\nreturn OB;")();
 const data = new Map<string, string>();
 const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, String(v)), removeItem: (k: string) => void data.delete(k) };
-const client = OB.createClient(store, () => new XHR());
+/* A watch that keeps the key, as main.c does. */
+const watch = { key: "" };
+const newVault = () => {
+  const v = OB.createVault(store, "openbot.creds", (text: string) => {
+    if (text === "-") { watch.key = ""; return; }
+    if (text !== "?") watch.key = text;
+    setTimeout(() => v.take(watch.key), 1);
+  });
+  return v;
+};
+let vault = newVault();
+const client = OB.createClient(store, vault, () => new XHR());
 const call = <T>(f: (cb: (e: any, v?: T) => void) => void) => new Promise<{ err: any; v: T | undefined }>((r) => f((err, v) => r({ err, v })));
 let failures = 0;
 const check = (ok: boolean, name: string) => { console.log(`${ok ? "  ok  " : " FAIL "} ${name}`); if (!ok) failures++; };
@@ -50,6 +61,7 @@ r = await call((cb) => client.verifyCode("challenge-test", "000000", cb));
 check(r.err?.code === "invalid_sign_in_code" && !client.creds(), "codice sbagliato rifiutato, nulla salvato");
 r = await call((cb) => client.verifyCode("challenge-test", "123456", cb));
 check(!r.err && !!client.creds(), "codice giusto: sessione orologio creata");
+check(![...data.values()].join("|").includes(client.creds().token) && ![...data.values()].join("|").includes(client.creds().privateKey) && !!watch.key && ![...data.values()].join("|").includes(watch.key), "sul telefono non restano in chiaro token, chiave privata né chiave dell'orologio");
 check(![...data.values()].join("|").includes("account-token-test"), "il token dell'account NON viene salvato");
 check(!mock.state.loggedOut, "la sessione madre resta attiva dopo il successo");
 
@@ -87,16 +99,20 @@ r = await call((cb) => client.send("agent-inesistente", "x", "1b4e28ba-2fa1-4d3b
 check(r.err?.code === "command" && r.err.message === "Agente non trovato", "errore del server mostrato com'è");
 
 mock.state.ended = true;
-const fresh = OB.createClient(store, () => new XHR());
+const again = newVault();
+const fresh = OB.createClient(store, again, () => new XHR());
+check(!fresh.creds(), "riaperta: senza la chiave dell'orologio la sessione non si legge");
+await call((cb) => again.open(cb));
+check(!!fresh.creds(), "con la chiave dell'orologio la sessione torna leggibile");
 r = await call((cb) => fresh.refresh(cb));
 check(r.err?.code === "session_ended", "sessione revocata: l'app chiede di rientrare");
-check(!client.creds() && !data.has("openbot.creds"), "sessione finita: token e chiave privata tolti dal telefono");
+check(!fresh.creds() && !data.has("openbot.creds"), "sessione finita: token e chiave privata tolti dal telefono");
 r = await call((cb) => client.verifyCode("challenge-test", "123456", cb));
-const expired = JSON.parse(data.get("openbot.creds")!);
-data.set("openbot.creds", JSON.stringify({ ...expired, expiresAt: Date.now() - 2 * 864e5 }));
+const expired = JSON.parse(vault.get());
+vault.set(JSON.stringify({ ...expired, expiresAt: Date.now() - 2 * 864e5 }));
 check(!client.creds() && !data.has("openbot.creds"), "sessione scaduta: tolta anche senza rete");
 client.clear();
-check(!client.creds(), "Esci cancella token e chiave dal telefono");
+check(!client.creds() && !data.has("openbot.creds") && watch.key === "", "Esci cancella token e chiave dal telefono, e la chiave dall'orologio");
 
 /* 300 sealed requests: no repeated ephemeral key or IV. */
 mock.state.ended = false;

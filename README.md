@@ -33,7 +33,7 @@ Five styles, in Wink's settings on the phone. Tap one and the watch folds into i
 
 You need a Pebble Time 2, an OpenBot account and your own OpenBot server, switched on.
 
-1. Open [`dist/Wink-5.6.1.pbw`](dist/Wink-5.6.1.pbw) on your phone with the Pebble app.
+1. Open [`dist/Wink-5.7.0.pbw`](dist/Wink-5.7.0.pbw) on your phone with the Pebble app.
 2. Open Wink's settings and sign in with your OpenBot email and the code you receive.
 3. Press SELECT and talk.
 
@@ -62,7 +62,7 @@ sign in ─▶ OpenBot says which servers are yours
         ─▶ Wink closes the channel and forgets the account token
 ```
 
-OpenBot's relay carries the traffic but cannot read it. Details and limits: [docs/security.md](docs/security.md).
+OpenBot's relay carries the traffic but cannot read it. On your phone the session is stored encrypted, and its key stays on the watch. One limit to know: the Pebble app itself writes the messages between watch and phone to its own log. Details: [docs/security.md](docs/security.md).
 
 ## <img src="design/readme/titles/design.svg" alt="The design" height="44">
 

@@ -38,7 +38,8 @@
       }
       const data = new Map<string, string>([["openbot.rng", randomBytes(32).toString("hex")]]);
       const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, String(v)), removeItem: (k: string) => void data.delete(k) };
-      const client = OB.createClient(store, () => new XHR(), "en", (url: string) => new WebSocket(url));
+      const vault = OB.createVault(store, "openbot.creds", (text: string) => { if (text !== "?" && text !== "-") setTimeout(() => vault.take(text), 1); });
+      const client = OB.createClient(store, vault, () => new XHR(), "en", (url: string) => new WebSocket(url));
       const result = new Promise<{ err: any; reason: any }>((r) => client.verifyCode("c", "1", (err: any, reason: any) => r({ err, reason })));
       let asked = "";
       if (host && mode !== "noRelay") {

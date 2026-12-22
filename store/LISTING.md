@@ -2,7 +2,7 @@
 
 | Campo | Valore |
 |---|---|
-| File | `dist/Wink-5.6.1.pbw` |
+| File | `dist/Wink-5.7.0.pbw` |
 | Nome | Wink for OpenBot |
 | Categoria | Tools & Utilities |
 | Sito | https://openbot.run/ |

@@ -15,7 +15,7 @@
 
 // Keep in sync with STATE and CMD in phone/src/index.js.
 enum { STATE_SETUP = 0, STATE_READY, STATE_BUSY, STATE_REPLY, STATE_ERROR, STATE_ASKING };
-enum { CMD_HELLO = 1, CMD_SEND = 2, CMD_SELECT = 3 };
+enum { CMD_HELLO = 1, CMD_SEND = 2, CMD_SELECT = 3, CMD_KEY = 4 };
 
 enum { SCR_HOME = UI_SCR_HOME, SCR_LISTEN = UI_SCR_LISTEN, SCR_WAIT = UI_SCR_WAIT,
        SCR_ANSWER = UI_SCR_ANSWER, SCR_ERROR = UI_SCR_ERROR, SCR_SETUP = UI_SCR_SETUP,
@@ -28,6 +28,7 @@ enum { SCR_HOME = UI_SCR_HOME, SCR_LISTEN = UI_SCR_LISTEN, SCR_WAIT = UI_SCR_WAI
 #define PERSIST_SETTINGS 1
 #define PERSIST_LANG 2
 #define PERSIST_STYLE 3
+#define PERSIST_KEY 4
 
 // Page text (the rest of the layout lives in scene.c).
 #define ANSWER_X 10
@@ -573,7 +574,43 @@ static void parse_agents(const char *list) {
   }
 }
 
+// The key that opens the session stored on the phone (phone/src/vault.js) is kept here, never there.
+#define KEY_LEN 43
+static AppTimer *s_key_timer;
+static int s_key_tries;
+
+static void key_send(void *data) {
+  s_key_timer = NULL;
+  char key[KEY_LEN + 1] = "";
+  if (persist_exists(PERSIST_KEY)) persist_read_string(PERSIST_KEY, key, sizeof(key));
+  DictionaryIterator *out;
+  if (app_message_outbox_begin(&out) == APP_MSG_OK) {
+    dict_write_int32(out, MESSAGE_KEY_CMD, CMD_KEY);
+    dict_write_cstring(out, MESSAGE_KEY_KEY, key);
+    if (app_message_outbox_send() == APP_MSG_OK) return;
+  }
+  if (++s_key_tries < 5) s_key_timer = app_timer_register(300, key_send, NULL);  // the phone asks again anyway
+}
+
+// "?" asks for the key, "-" forgets it, 43 characters store it. The answer is what is really stored.
+static void key_received(const char *text) {
+  if (strcmp(text, "-") == 0) {
+    persist_delete(PERSIST_KEY);
+    return;
+  }
+  if (strlen(text) == KEY_LEN) persist_write_string(PERSIST_KEY, text);
+  else if (strcmp(text, "?") != 0) return;
+  if (s_key_timer) app_timer_cancel(s_key_timer);
+  s_key_tries = 0;
+  key_send(NULL);
+}
+
 static void inbox_received(DictionaryIterator *iter, void *context) {
+  Tuple *key = dict_find(iter, MESSAGE_KEY_KEY);
+  if (key) {
+    if (key->type == TUPLE_CSTRING) key_received(key->value->cstring);
+    return;
+  }
   Tuple *lang = dict_find(iter, MESSAGE_KEY_LANG);
   if (lang && lang->value->int32 >= 0 && lang->value->int32 < LANG_COUNT && lang->value->int32 != s_lang) {
     s_lang = lang->value->int32;
@@ -649,6 +686,7 @@ static void outbox_failed(DictionaryIterator *iter, AppMessageResult reason, voi
     if (!s_select_timer && s_select_tries < 3) select_later(1000);
     return;
   }
+  if (cmd && cmd->value->int32 == CMD_KEY) return;  // the phone asks again
   cancel_watchdog();
   enter_error(T("Il telefono non risponde.", "Phone not responding.", "Telefon antwortet nicht.", "Le téléphone ne répond pas.", "El teléfono no responde."), true);
 }

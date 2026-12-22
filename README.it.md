@@ -28,7 +28,7 @@ Cinque stili, nelle impostazioni di Wink sul telefono. Ne tocchi uno e l'orologi
 
 Servono un Pebble Time 2, un account OpenBot e il tuo server OpenBot acceso.
 
-1. Apri [`dist/Wink-5.6.1.pbw`](dist/Wink-5.6.1.pbw) sul telefono con l'app Pebble.
+1. Apri [`dist/Wink-5.7.0.pbw`](dist/Wink-5.7.0.pbw) sul telefono con l'app Pebble.
 2. Nelle impostazioni di Wink entra con la tua email di OpenBot e il codice che ricevi.
 3. Premi SELECT e parla.
 
@@ -36,7 +36,7 @@ Wink parla italiano, inglese, tedesco, francese e spagnolo, secondo la lingua de
 
 ## <img src="design/readme/titles/it-key.svg" alt="Come arriva la chiave" height="44">
 
-I messaggi sono cifrati solo per il tuo server, quindi a Wink serve la sua chiave pubblica. La riceve da sola quando entri: apre un canale cifrato con il server, ne verifica l'identità, prende la chiave e chiude. OpenBot trasporta i dati ma non può leggerli. Dettagli e limiti in [docs/security.md](docs/security.md) (in inglese).
+I messaggi sono cifrati solo per il tuo server, quindi a Wink serve la sua chiave pubblica. La riceve da sola quando entri: apre un canale cifrato con il server, ne verifica l'identità, prende la chiave e chiude. OpenBot trasporta i dati ma non può leggerli. Sul telefono la sessione è cifrata e la sua chiave resta sull'orologio. Un limite da conoscere: l'app Pebble scrive nel proprio registro i messaggi tra orologio e telefono. Dettagli e limiti in [docs/security.md](docs/security.md) (in inglese).
 
 ## <img src="design/readme/titles/it-design.svg" alt="Il design" height="44">
 
