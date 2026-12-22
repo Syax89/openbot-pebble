@@ -14,7 +14,7 @@ Screen: 200 × 228 pixels, 64 colours (each channel is 00, 55, AA or FF). The co
 
 | Use | Pastel | Middle | Dark |
 |---|---|---|---|
-| Bot 0 | `#AAAAFF` | `#5555FF` | `#5555AA` |
+| Bot 0 | `#AAAAFF` | `#AA00FF` | `#5500AA` |
 | Bot 1 | `#FFFF55` | `#FFAA00` | `#AA5500` |
 | Bot 2 | `#55FFAA` | `#00AA55` | `#005500` |
 | Bot 3 | `#AAFFFF` | `#00AAFF` | `#0055AA` |
@@ -22,11 +22,21 @@ Screen: 200 × 228 pixels, 64 colours (each channel is 00, 55, AA or FF). The co
 
 - Text is black, `#555555`, or white on black. Pastels never carry white text.
 - The shard behind a Bot has the colour of the *next* Bot.
-- When the Bot changes, its colour passes through white. Blending lilac and yellow directly gives grey.
+- When the Bot changes, its colour passes through white. Blending violet and yellow directly gives grey.
 
-**Ink.** One palette step is 33%, too much for "a little stronger". So one pixel in four (two for the palest, Bot 3) takes the next stronger colour: about 10% more to the eye. This is `draw_ink`, the last layer.
+**Ink.** The real screen is much paler than the codes say: `#FFFF55` is cream there, `#AAAAFF` grey-blue. So the code draws with the pastels above, and `draw_ink`, the last layer, turns each of them into 2 x 2 cells of stronger colours:
 
-For print and web, where all colours exist: lilac `#A9A6FF`, yellow `#FFE94F`, mint `#62F2AE`, sky `#8CF3FF`, coral `#FFA3A8`, black, white.
+| Pastel | On the screen | About what you see |
+|---|---|---|
+| Bot 0 | 3 `#AA55FF`, 1 `#AAAAFF` | violet `#9994D8` |
+| Bot 1 | `#FFFF00` | yellow `#FFEEAB` |
+| Bot 2 | `#00FF55` | green `#8EE69E` |
+| Bot 3 | 3 `#00FFFF`, 1 `#00AAFF` | sky `#76E5EB` |
+| Error | 3 `#FF5555`, 1 `#FFAAAA` | coral `#E88381` |
+
+Choose colours by how they look on the watch, never by their code. The emulator's `pebble screenshot` imitates the real screen; its window does not. The pictures here use the same table (`tools/real-colours.json`).
+
+For print and web, where all colours exist: violet `#B48CFF`, yellow `#FFE94F`, mint `#5CF08A`, sky `#62E6FF`, coral `#FF8F95`, black, white.
 
 ## Shapes
 

@@ -70,8 +70,8 @@ static GPathInfo s_path_info = {.num_points = SHAPE_POINTS, .points = s_points};
 static GPath *s_path;
 
 static const uint8_t PASTEL[4] = {0xEB, 0xFD, 0xDE, 0xEF};  // AAAAFF, FFFF55, 55FFAA, AAFFFF
-static const uint8_t ACCENT[4] = {0xD6, 0xE4, 0xC4, 0xC6};  // 5555AA, AA5500, 005500, 0055AA
-static const uint8_t MIDTONE[4] = {0xD7, 0xF8, 0xC9, 0xCB};  // 5555FF, FFAA00, 00AA55, 00AAFF
+static const uint8_t ACCENT[4] = {0xD2, 0xE4, 0xC4, 0xC6};  // 5500AA, AA5500, 005500, 0055AA
+static const uint8_t MIDTONE[4] = {0xE3, 0xF8, 0xC9, 0xCB};  // AA00FF, FFAA00, 00AA55, 00AAFF
 #define CORAL 0xFA            // FFAAAA
 #define CORAL_DARK 0xE1       // AA0055
 
@@ -884,29 +884,28 @@ void scene_stop(void) {
   }
 }
 
-// The screen has 4 levels per channel, so one step stronger is +33%: too much. Instead one or two pixels
-// in every 2x2 block take the stronger colour, which the eye reads as about 10% more.
+// The real screen shows colours much paler than their codes: FFFF55 is cream there and AAAAFF is grey-blue.
+// So the drawing uses pastels, which blend well, and this last layer turns each one into a cell of 2x2 pixels
+// (top left, top right, bottom left, bottom right) picked for how it looks on the watch. See design/system.md.
 static void draw_ink(Layer *layer, GContext *ctx) {
-  static const struct { uint8_t from, to, two; } INK[] = {
-    {0xEB, 0xD7, 0},  // AAAAFF -> 5555FF
-    {0xFD, 0xF9, 0},  // FFFF55 -> FFAA55
-    {0xDE, 0xCD, 0},  // 55FFAA -> 00FF55
-    {0xEF, 0xDF, 1},  // AAFFFF -> 55FFFF, the palest: twice as much
-    {0xFA, 0xF5, 0},  // FFAAAA -> FF5555
+  static const struct { uint8_t from, cell[4]; } INK[] = {
+    {0xEB, {0xE7, 0xEB, 0xE7, 0xE7}},  // AAAAFF -> three AA55FF and one AAAAFF
+    {0xFD, {0xFC, 0xFC, 0xFC, 0xFC}},  // FFFF55 -> FFFF00
+    {0xDE, {0xCD, 0xCD, 0xCD, 0xCD}},  // 55FFAA -> 00FF55
+    {0xEF, {0xCF, 0xCF, 0xCF, 0xCB}},  // AAFFFF -> three 00FFFF and one 00AAFF
+    {0xFA, {0xF5, 0xFA, 0xF5, 0xF5}},  // FFAAAA -> three FF5555 and one FFAAAA
   };
-  uint8_t odd[256], even[256];
-  for (int i = 0; i < 256; i++) odd[i] = even[i] = i;
-  for (unsigned i = 0; i < ARRAY_LENGTH(INK); i++) {
-    odd[INK[i].from] = INK[i].to;
-    if (INK[i].two) even[INK[i].from] = INK[i].to;
+  uint8_t map[4][256];
+  for (int k = 0; k < 4; k++) {
+    for (int i = 0; i < 256; i++) map[k][i] = i;
+    for (unsigned i = 0; i < ARRAY_LENGTH(INK); i++) map[k][INK[i].from] = INK[i].cell[k];
   }
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   if (!fb) return;
   GRect b = gbitmap_get_bounds(fb);
   for (int y = STATUS_BAR_LAYER_HEIGHT; y < b.size.h; y++) {
     GBitmapDataRowInfo row = gbitmap_get_data_row_info(fb, y);
-    const uint8_t *map = y & 1 ? odd : even;
-    for (int x = row.min_x + ((row.min_x ^ y) & 1); x <= row.max_x; x += 2) row.data[x] = map[row.data[x]];
+    for (int x = row.min_x; x <= row.max_x; x++) row.data[x] = map[(y & 1) * 2 + (x & 1)][row.data[x]];
   }
   graphics_release_frame_buffer(ctx, fb);
 }

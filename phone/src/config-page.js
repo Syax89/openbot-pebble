@@ -189,7 +189,7 @@ var SCRIPT_TEXT = {
 };
 
 var FIGURES = require("./figures");
-var INKS = [["#a9a6ff", "#ffe94f", "#62f2ae", "#8cf3ff"], ["#5a55f5", "#ffab1a", "#12a866", "#1fa8f5"], ["#4d4aa8", "#a85a00", "#0b5a38", "#0a559c"]];
+var INKS = [["#b48cff", "#ffe94f", "#5cf08a", "#62e6ff"], ["#8b45f0", "#ffab1a", "#12a866", "#1fa8f5"], ["#43318f", "#a85a00", "#0b5a38", "#0a559c"]];
 
 /* One Bot as SVG, from the same figures the watch draws (tools/make-figures.py). */
 function figure(style, bot) {
@@ -237,7 +237,7 @@ function page(state) {
     "h1{display:inline-block;background:#000;color:#fff;font-size:30px;margin:0 0 10px;padding:4px 22px;transform:skewX(-10deg)}" +
     "h2{font-size:20px;margin:30px 0 4px}p{line-height:1.45;margin:8px 0}code{background:#ececff;padding:1px 4px;overflow-wrap:anywhere}" +
     "input,select,button{box-sizing:border-box;width:100%;border-radius:0;border:3px solid #000;padding:13px;margin-top:12px;font:inherit;background:#fff;color:#000}" +
-    "button{background:#a9a6ff;font-weight:700;box-shadow:5px 5px 0 #000}" +
+    "button{background:#b48cff;font-weight:700;box-shadow:5px 5px 0 #000}" +
     "button.q{background:#fff;font-weight:400;box-shadow:none}" +
     ".st{display:block;text-align:left;background:#fff;box-shadow:none;padding:0 0 8px;transition:transform .15s}" +
     ".st b{display:inline-block;margin:-3px 0 4px -3px;padding:3px 16px;background:#fff;color:#000;border:3px solid #000;font-size:15px}" +
