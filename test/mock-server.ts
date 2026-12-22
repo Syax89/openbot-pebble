@@ -46,7 +46,6 @@ export async function startMock(port: number, options: { thinkMs?: number; keyFi
         res.end(value === null ? "" : JSON.stringify(value));
       };
       const err = (status: number, code: string) => send(status, { error: { code, message: code } });
-      if (req.url === "/__ctl") { Object.assign(state, body); return send(200, { ok: true }); }
       switch (`${req.method} ${req.url}`) {
         case "POST /v1/auth/email/start":
           return send(200, { challengeId: "challenge-test", expiresAt: Date.now() + 600000, resendAt: Date.now() });
@@ -103,7 +102,7 @@ export async function startMock(port: number, options: { thinkMs?: number; keyFi
                 agent.reply = `Ricevuto: **${command.text}**. Ecco la risposta di prova, con accenti: perché, più, così 🎉`;
               }
               agent.updatedAt = Date.now();
-            }, (state as any).thinkMs ?? options.thinkMs ?? 4000);
+            }, options.thinkMs ?? 4000);
           }
           return send(200, { v: 1, sealed: await sealWatchReply(request.responseKey, request.id, JSON.stringify({ ok: true, snapshot: snapshot() })) });
         }

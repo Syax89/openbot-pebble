@@ -19,7 +19,7 @@ check(rows > 0 && rows === full, "settings page: " + full + " of " + rows + " te
 var url = require("../phone/src/config-page.js"), seen = {};
 ["en", "it", "de", "fr", "es"].forEach(function (lang) {
   var html = decodeURIComponent(url({ lang: lang, step: "email", light: 60 }));
-  new Function(/<script>([\s\S]*)<\/script>/.exec(html)[1]);  /* throws if the page's script is broken */
+  new Function(html.slice(html.indexOf("<script>") + 8, html.lastIndexOf("</script>")));  /* throws if the page's script is broken */
   check(html.indexOf('lang="' + lang + '"') > 0 && html.indexOf("undefined") < 0, "settings page opens in " + lang);
   seen[html.replace(/lang="?:?"\w\w"/g, "")] = 1;
 });
